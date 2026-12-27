@@ -224,6 +224,11 @@ input[type=number]{width:86px;padding:9px;border-radius:10px;border:0;background
   <div class="totals" id="totals"></div>
   <h2>This phone</h2>
   <div class="card"><div class="plan" id="historyEmpty">No runs yet. Finished runs and workouts show up here (saved on this phone only).</div><div id="historyList"></div></div>
+  <h2>Backup</h2>
+  <div class="card">
+    <div class="ss"><button class="btn ghost" id="expBtn" style="font-size:14px;padding:12px">Export backup</button><label class="btn ghost" style="font-size:14px;padding:12px;cursor:pointer">Import backup<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label></div>
+    <div class="plan" id="bkNote" style="margin-top:10px">Export saves all runs as one small file — pick <b>Save to Files</b> (iCloud Drive) in the share sheet. Import merges a backup back in; runs already here are kept, nothing is duplicated.</div>
+  </div>
   <div style="height:8px"></div>
   <button class="btn ghost hide" id="clearHist" style="font-size:14px;padding:12px">Clear history</button>
 </section>
@@ -676,6 +681,16 @@ function renderHistory(){const h=LS.get('ir.history',[]);$('historyEmpty').class
 $('historyList').addEventListener('click',e=>{const b=e.target.closest('.hist');if(!b)return;const r=LS.get('ir.history',[]).find(x=>x.id==b.dataset.id);if(r)showSummary(r)});
 $('clearHist').onclick=()=>{if($('clearHist').dataset.arm){LS.set('ir.history',[]);renderHistory();$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm}else{$('clearHist').dataset.arm=1;$('clearHist').textContent='Tap again to clear all';setTimeout(()=>{$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm},3000)}};
 renderHistory();
+
+// ---------- backup: export / import ----------
+$('expBtn').onclick=async()=>{const h=LS.get('ir.history',[]);const payload={app:'interval-run',version:1,exported:new Date().toISOString(),settings:S,runs:h};
+ const name='run-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});const file=new File([blob],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Run tracker backup'});$('bkNote').textContent=`Exported ${h.length} run${h.length===1?'':'s'}.`;return}}catch(e){if(e&&e.name==='AbortError')return}
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();$('bkNote').textContent=`Exported ${h.length} run${h.length===1?'':'s'} to ${name}.`};
+$('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';try{const data=JSON.parse(await f.text());const runs=Array.isArray(data)?data:data.runs;if(!Array.isArray(runs))throw new Error('bad');
+ const cur=LS.get('ir.history',[]);const ids=new Set(cur.map(r=>r.id));let added=0;for(const r of runs){if(r&&r.id&&r.date&&!ids.has(r.id)){cur.push(r);ids.add(r.id);added++}}
+ cur.sort((a,b)=>new Date(b.date)-new Date(a.date));LS.set('ir.history',cur.slice(0,500));renderHistory();
+ $('bkNote').textContent=`Imported ${added} new run${added===1?'':'s'} (${runs.length-added} already here). Total: ${cur.length}.`}catch(err){$('bkNote').textContent='That file isn\'t a run-tracker backup.'}};
 
 // ---------- navigation ----------
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));const inWork=W&&!W.done&&!W.free;const tabbed=['record','map','setup','history'].includes(id)&&!inWork;$('tabs').classList.toggle('hide',!tabbed);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));window.scrollTo(0,0);
