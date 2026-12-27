@@ -9,9 +9,11 @@
 <meta name="apple-mobile-web-app-title" content="Run">
 <meta name="theme-color" content="#000000">
 <title>Interval Run</title>
-<meta name="claude:search" content="A phone running app with three tabs: Record (a free run with a big timer, distance and pace and a round Start button), Workouts (run/walk interval sessions by time or distance, with voice cues and a pace alert) and History. It tracks distance, pace and route with the phone's GPS, keeps the screen awake, and ends each run with a summary: distance, time, average pace, best km, pace chart, route sketch, interval and kilometre splits. Also called a run tracker, interval timer, run walk timer, pace tracker.">
+<meta name="claude:search" content="A phone running app with tabs: Record (a free run with a big timer, distance and pace and a round Start button), Map (live OpenStreetMap view of your position and route), Workouts (run/walk interval sessions by time or distance, with voice cues and a pace alert) and History. It tracks distance, pace and route with the phone's GPS, keeps the screen awake, and ends each run with a summary: distance, time, average pace, best km, pace chart, route map, interval and kilometre splits, and a Share button that renders an Instagram story or post card. Also called a run tracker, interval timer, run walk timer, pace tracker.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23ff5a1f'/%3E%3Cpath d='M27 23l12 9-12 9z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23ff5a1f'/%3E%3Cpath d='M27 23l12 9-12 9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 :root{--bg:#000;--card:#141414;--line:#262626;--text:#fff;--muted:#8e8e93;--accent:#ff5a1f;--run:#22c55e;--walk:#38bdf8;--bad:#ff453a;--tab:64px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -81,6 +83,52 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted
     <button class="round sm grey" id="rPause">PAUSE</button>
   </div>
   <div class="rmode" id="rModeTxt">Free run · voice splits every km</div>
+</section>
+
+<!-- ============ MAP (live) ============ -->
+<style>
+#map{padding:0;position:relative;display:none}
+#map.on{display:block}
+#livemap{position:absolute;inset:0;background:#111}
+.leaflet-container{background:#111;font-family:inherit}
+.leaflet-control-attribution{background:#000a!important;color:#888!important;font-size:9px!important}
+.leaflet-control-attribution a{color:#aaa!important}
+.mapTop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:linear-gradient(180deg,#000e,#0000);z-index:500;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.mapTop *{pointer-events:auto}
+.mapStats{display:flex;gap:18px;background:#000c;border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px)}
+.mapStats div{text-align:left}
+.mapStats .v{font-size:26px;font-weight:800;line-height:1}
+.mapStats .lbl{font-size:10px}
+.mapBtn{background:#000c;color:#fff;border-radius:12px;padding:10px 12px;font-weight:700;font-size:13px;backdrop-filter:blur(6px)}
+.mapBtn.on{background:var(--accent)}
+.mapBottom{position:absolute;left:0;right:0;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px);z-index:500;display:flex;justify-content:center;gap:16px;pointer-events:none}
+.mapBottom *{pointer-events:auto}
+.mapBottom.noTabs{bottom:calc(env(safe-area-inset-bottom) + 16px)}
+.mapPhase{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:500;text-align:center;pointer-events:none}
+.mapPhase span{display:inline-block;padding:8px 16px;border-radius:999px;font-weight:800;letter-spacing:.1em;font-size:13px;background:#000c}
+.mapPhase.run span{background:#14532dee;color:#86efac}.mapPhase.walk span{background:#0c4a6eee;color:#7dd3fc}.mapPhase.warm span,.mapPhase.cool span{background:#78350fee;color:#fcd34d}
+.mapNote{position:absolute;left:0;right:0;top:45%;text-align:center;color:var(--muted);font-size:13px;padding:0 30px;z-index:400;pointer-events:none}
+</style>
+<section id="map" class="screen">
+  <div id="livemap"></div>
+  <div class="mapNote" id="mapNote">Map tiles need an internet connection. Press START on Record (or start a workout) and your position will appear here.</div>
+  <div class="mapTop">
+    <div class="mapStats">
+      <div><div class="lbl">Time</div><div class="v num" id="mTime">0:00</div></div>
+      <div><div class="lbl">km</div><div class="v num" id="mDist">0.00</div></div>
+      <div><div class="lbl">Pace</div><div class="v num" id="mPace">–:––</div></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-direction:column;align-items:flex-end">
+      <button class="mapBtn on" id="mFollow">◎ Follow</button>
+      <button class="mapBtn hide" id="mBackWork">‹ Timer</button>
+    </div>
+  </div>
+  <div class="mapPhase hide" id="mPhase"><span id="mPhaseTxt">RUN</span></div>
+  <div class="mapBottom" id="mapBottom">
+    <button class="round" id="mStart">START</button>
+    <button class="round sm red hide" id="mStop">FINISH</button>
+    <button class="round sm grey hide" id="mPause">PAUSE</button>
+  </div>
 </section>
 
 <!-- ============ WORKOUTS (setup) ============ -->
@@ -217,7 +265,7 @@ input[type=number]{width:86px;padding:9px;border-radius:10px;border:0;background
     <div class="stat"><b class="num" id="sRep">0/0</b><span>repeat</span></div>
     <div class="stat"><b class="num" id="sSegDist">0.00</b><span>segment km</span></div>
   </div>
-  <div class="wpill"><span class="gpspill" id="gpsPillW"><i></i><span>GPS</span></span></div>
+  <div class="wpill"><span class="gpspill" id="gpsPillW"><i></i><span>GPS</span></span> &nbsp; <button class="mapBtn" id="wMap" style="padding:6px 10px;font-size:12px;background:#1c1c1e">🗺 Map</button></div>
   <div class="ctrls">
     <button class="btn ghost" id="pauseBtn">Pause</button>
     <button class="btn ghost" id="skipBtn">Skip</button>
@@ -270,7 +318,10 @@ svg.route{width:100%;height:200px;display:block;background:#0a0a0a;border-radius
   <div class="card"><svg class="chart" id="chart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg><div class="note" id="chartNote"></div></div>
 
   <h2>Route</h2>
-  <div class="card" id="routeCard"><svg class="route" id="route" viewBox="0 0 320 200"></svg></div>
+  <div class="card" id="routeCard" style="padding:6px"><div id="routeMap" style="height:240px;border-radius:12px;overflow:hidden" class="hide"></div><svg class="route" id="route" viewBox="0 0 320 200"></svg></div>
+
+  <div style="height:14px"></div>
+  <button class="btn" id="shareBtn">Share to Instagram</button>
 
   <div id="segWrap"><h2>Intervals</h2><div class="card"><table class="splits" id="segTable"></table></div></div>
 
@@ -283,6 +334,33 @@ svg.route{width:100%;height:200px;display:block;background:#0a0a0a;border-radius
   <button class="btn danger" id="delBtn" style="font-size:14px;padding:12px">Delete this run</button>
 </section>
 
+<!-- ============ SHARE SHEET ============ -->
+<style>
+#share{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px);max-width:520px;margin:0 auto;overflow:auto}
+#share.on{display:flex}
+.shTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.shTop h1{margin:0;font-size:20px}
+.shPrev{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;background:#0d0d0d;border-radius:16px;padding:10px;background-image:linear-gradient(45deg,#1a1a1a 25%,transparent 25%),linear-gradient(-45deg,#1a1a1a 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1a1a1a 75%),linear-gradient(-45deg,transparent 75%,#1a1a1a 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+.shPrev canvas{max-width:100%;max-height:52dvh;border-radius:10px;box-shadow:0 10px 40px #000}
+.shOpts{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.shRow{display:flex;gap:8px;align-items:center}
+.shRow .lbl{width:58px}
+.shRow .seg{flex:1}
+.shNote{font-size:12px;color:var(--muted);line-height:1.4}
+</style>
+<section id="share">
+  <div class="shTop"><h1>Share</h1><button class="back" id="shClose">Close</button></div>
+  <div class="shPrev"><canvas id="shCanvas" width="1080" height="1920"></canvas></div>
+  <div class="shOpts">
+    <div class="shRow"><span class="lbl">Format</span><div class="seg"><button class="on" data-fmt="story">Story 9:16</button><button data-fmt="square">Post 1:1</button></div></div>
+    <div class="shRow"><span class="lbl">Style</span><div class="seg"><button class="on" data-sty="dark">Dark</button><button data-sty="sticker">Transparent</button><button data-sty="photo">Photo</button></div></div>
+    <div class="shRow hide" id="shPhotoRow"><span class="lbl">Photo</span><label class="btn ghost" style="flex:1;padding:10px;font-size:14px;cursor:pointer">Choose photo<input type="file" id="shPhoto" accept="image/*" style="display:none"></label></div>
+    <div class="shRow"><span class="lbl">Show</span><div class="seg"><button class="on" data-map="1">Route</button><button data-map="0">No route</button></div></div>
+  </div>
+  <div class="ss"><button class="btn ghost" id="shSave">Save image</button><button class="btn" id="shShare">Share…</button></div>
+  <div class="shNote" id="shNote" style="margin-top:10px">"Share…" opens the iPhone share sheet — pick <b>Instagram</b> → Story or Post. "Transparent" makes a sticker you can drop over your own photo in the Story editor.</div>
+</section>
+
 <!-- ============ TAB BAR ============ -->
 <style>
 .tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tab) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#0d0d0d;border-top:1px solid var(--line);display:flex;justify-content:space-around;z-index:10}
@@ -293,6 +371,7 @@ svg.route{width:100%;height:200px;display:block;background:#0a0a0a;border-radius
 </style>
 <nav class="tabs" id="tabs">
   <button data-t="record" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>Record</button>
+  <button data-t="map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
   <button data-t="setup"><svg viewBox="0 0 24 24"><path d="M4 12h3l2-6 4 12 2-6h5"/></svg>Workouts</button>
   <button data-t="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>History</button>
 </nav>
@@ -381,8 +460,41 @@ function onPos(pos){const c=pos.coords;G.status='on';G.acc=c.accuracy;const p={l
    checkKm();
   }else{p.d=W.dist;G.recent=[p];if(G.lastAlt==null&&p.alt!=null)G.lastAlt=p.alt;W.track.push({lat:p.lat,lon:p.lon,t:p.t,d:W.dist,alt:p.alt,ph:W.seg.kind})}
   G.last=p;
+  mapAddPoint(p.lat,p.lon,W.seg.kind);
  }
+ mapSetPos(p.lat,p.lon,c.accuracy);
  gpsLabel();}
+
+// ---------- live map (Leaflet + OpenStreetMap) ----------
+const M={map:null,me:null,acc:null,lines:[],lastKind:null,follow:true,ready:false};
+function mapInit(){if(M.map||!window.L)return;try{
+ M.map=L.map('livemap',{zoomControl:false,attributionControl:true});
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(M.map);
+ M.map.setView([14.6,121.0],12);
+ M.map.on('dragstart',()=>{M.follow=false;$('mFollow').classList.remove('on')});
+ M.ready=true;
+ if(W&&W.track.length){W.track.forEach(p=>mapAddPoint(p.lat,p.lon,p.ph))}
+ if(G.last)mapSetPos(G.last.lat,G.last.lon,G.last.acc||20);}catch(e){}}
+function mapSetPos(lat,lon,acc){if(!M.ready)return;$('mapNote').classList.add('hide');
+ if(!M.me){M.me=L.circleMarker([lat,lon],{radius:9,color:'#fff',weight:3,fillColor:'#ff5a1f',fillOpacity:1}).addTo(M.map);M.acc=L.circle([lat,lon],{radius:acc,color:'#ff5a1f',weight:1,fillOpacity:.08}).addTo(M.map);M.map.setView([lat,lon],17)}
+ else{M.me.setLatLng([lat,lon]);M.acc.setLatLng([lat,lon]).setRadius(acc)}
+ if(M.follow&&$('map').classList.contains('on'))M.map.panTo([lat,lon],{animate:true,duration:.5});}
+function mapAddPoint(lat,lon,kind){if(!M.ready)return;const col=kind==='run'?'#22c55e':kind==='walk'?'#38bdf8':'#f59e0b';
+ if(!M.lines.length||M.lastKind!==kind){const prev=M.lines.length?M.lines[M.lines.length-1].getLatLngs().slice(-1):[];M.lines.push(L.polyline(prev.concat([[lat,lon]]),{color:col,weight:5,opacity:.9}).addTo(M.map));M.lastKind=kind}
+ else M.lines[M.lines.length-1].addLatLng([lat,lon]);}
+function mapReset(){if(!M.ready)return;M.lines.forEach(l=>l.remove());M.lines=[];M.lastKind=null;M.follow=true;$('mFollow').classList.add('on')}
+function mapRender(){if(!W){$('mTime').textContent='0:00';$('mDist').textContent='0.00';$('mPace').textContent='–:––';$('mPhase').classList.add('hide');return}
+ $('mTime').textContent=fmtT(W.moving);$('mDist').textContent=(W.dist/1000).toFixed(2);$('mPace').textContent=fmtPace(curPace());
+ const s=W.seg;if(!W.free&&s){$('mPhase').className='mapPhase '+s.kind;$('mPhaseTxt').textContent=(s.label+(s.rep?' '+s.rep:'')).toUpperCase()+(s.targetSec!=null?' · '+fmtT(Math.ceil(s.targetSec-s.elapsed)):s.targetKm?' · '+Math.max(0,s.targetKm-s.dist/1000).toFixed(2)+' km':'')}else $('mPhase').classList.add('hide');
+ $('mPause').textContent=W.paused?'RESUME':'PAUSE';$('mPause').style.background=W.paused?'var(--accent)':'';}
+function mapButtons(){const live=W&&!W.done;$('mStart').classList.toggle('hide',!!live);$('mStop').classList.toggle('hide',!live);$('mPause').classList.toggle('hide',!live);
+ const inWork=live&&!W.free;$('mBackWork').classList.toggle('hide',!inWork);$('mapBottom').classList.toggle('noTabs',!!inWork);}
+$('mFollow').onclick=()=>{M.follow=!M.follow;$('mFollow').classList.toggle('on',M.follow);if(M.follow&&M.me&&M.map)M.map.panTo(M.me.getLatLng())};
+$('mStart').onclick=()=>begin(true);
+$('mPause').onclick=()=>togglePause();
+$('mStop').onclick=()=>armStop($('mStop'),'SURE?');
+$('mBackWork').onclick=()=>show('work');
+$('wMap').onclick=()=>show('map');
 function curPace(){if(G.recent.length<2)return NaN;const a=G.recent[0],b=G.recent[G.recent.length-1];const d=b.d-a.d,t=(b.t-a.t)/1000;if(d<8||t<5)return NaN;return (t/60)/(d/1000)}
 
 // ---------- engine ----------
@@ -394,7 +506,7 @@ function begin(free){
  unlockAudio();keepAwake();
  G={watch:null,status:'off',acc:null,last:null,dist:0,elev:0,lastAlt:null,recent:[]};
  W={free,segs:free?[{kind:'run',label:'Run',open:true}]:buildSegments(),i:-1,seg:null,start:Date.now(),elapsed:0,moving:0,paused:false,done:false,dist:0,track:[],results:[],kmMarks:[],lastTick:Date.now(),slowSince:null,lastSlowWarn:0,halfSaid:false,cd:{}};
- startGPS();
+ startGPS();mapReset();mapButtons();
  if(free){$('rIdle').classList.add('hide');$('rLive').classList.remove('hide');say('Run started');beep(1046,.18,0);beep(1318,.25,.2);W.i=0;W.seg={kind:'run',label:'Run',open:true,elapsed:0,dist:0,startT:Date.now()}}
  else{show('work');nextSeg()}
  tick=setInterval(loop,250);
@@ -433,7 +545,7 @@ function loop(){if(!W||W.done)return;const now=Date.now();const dt=(now-W.lastTi
  render();
 }
 function checkKm(){const km=Math.floor(W.dist/1000);if(km>W.kmMarks.length){const prevMv=W.kmMarks.length?W.kmMarks[W.kmMarks.length-1].mv:0;const mv=W.moving;W.kmMarks.push({km,t:Date.now(),mv});const split=mv-prevMv;W.lastKm=split;say(`${km} kilometre${km>1?'s':''}. ${fmtT(split).replace(':',' ')}`);}}
-function render(){if(!W||!W.seg)return;const s=W.seg;const p=curPace();const avg=W.dist>50?fmtPace((W.moving/60)/(W.dist/1000)):'–:––';
+function render(){if(!W||!W.seg)return;const s=W.seg;const p=curPace();const avg=W.dist>50?fmtPace((W.moving/60)/(W.dist/1000)):'–:––';mapRender();
  if(W.free){$('rTime').textContent=fmtT(W.moving);$('rDist').textContent=(W.dist/1000).toFixed(2);$('rAvg').textContent=avg;$('rPace').textContent=fmtPace(p);$('rLastKm').textContent=W.lastKm?fmtT(W.lastKm):'–:––';$('rElev').textContent=Math.round(G.elev);
   $('rPaceBox').classList.toggle('alert',isFinite(p)&&p>S.paceCap);$('rPause').textContent=W.paused?'RESUME':'PAUSE';$('rPause').classList.toggle('grey',!W.paused);$('rPause').style.background=W.paused?'var(--accent)':'';$('rTime').style.opacity=W.paused?.5:1;return}
  $('phLbl').textContent=s.label+(s.rep?` ${s.rep} of ${W.segs.filter(x=>x.kind==='run').length}`:'');
@@ -456,7 +568,7 @@ function finish(){if(!W||W.done)return;W.done=true;clearInterval(tick);stopGPS()
  say(W.free?'Run complete.':'Workout complete. Nice work.');beep(880,.15,0);beep(1108,.15,.18);beep(1318,.3,.36);
  const run=buildRecord(W);const hist=LS.get('ir.history',[]);hist.unshift(run);LS.set('ir.history',hist.slice(0,200));
  if(W.free){$('rIdle').classList.remove('hide');$('rLive').classList.add('hide');$('rTime').textContent='0:00';$('rDist').textContent='0.00';$('rAvg').textContent='–:––';$('rPace').textContent='–:––';$('rLastKm').textContent='–:––';$('rElev').textContent='0';$('rTime').style.opacity=1}
- renderHistory();showSummary(run);W=null;}
+ renderHistory();showSummary(run);W=null;mapButtons();mapRender();}
 function buildRecord(W){
  const segs=W.results.map(s=>({kind:s.kind,label:s.label,rep:s.rep,sec:+(s.elapsed.toFixed(1)),dist:Math.round(s.dist),targetSec:s.targetSec,targetKm:s.targetKm}));
  const kms=[];let prevMv=0;for(const m of W.kmMarks){kms.push({km:m.km,sec:m.mv-prevMv});prevMv=m.mv}
@@ -489,6 +601,12 @@ function showSummary(r){viewing=r;show('summary');
   svg.innerHTML=g;$('chartNote').textContent='Pace per 100 m. Higher on the chart = faster.'+(free?'':' Green bands = run, blue = walk.')}
  else{$('chartNote').textContent=r.gps?'Not enough GPS data for a pace chart.':'No GPS on this run, so no pace chart or route.'}
  const rs=$('route');rs.innerHTML='';
+ const useMap=window.L&&r.track.length>=3;$('routeMap').classList.toggle('hide',!useMap);rs.classList.toggle('hide',useMap);
+ if(useMap){setTimeout(()=>{try{if(SM.map){SM.map.remove()}SM.map=L.map('routeMap',{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,touchZoom:false});L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(SM.map);
+  let seg=[],kind=r.track[0][2],all=[];const draw=()=>{if(seg.length>1)L.polyline(seg,{color:free?'#ff5a1f':kind==='run'?'#22c55e':kind==='walk'?'#38bdf8':'#f59e0b',weight:5}).addTo(SM.map)};
+  for(const p of r.track){if(p[2]!==kind){draw();seg=[seg[seg.length-1]];kind=p[2]}seg.push([p[0],p[1]]);all.push([p[0],p[1]])}draw();
+  L.circleMarker(all[0],{radius:6,color:'#fff',fillColor:'#fff',fillOpacity:1}).addTo(SM.map);L.circleMarker(all[all.length-1],{radius:6,color:'#fff',fillColor:'#ff453a',fillOpacity:1,weight:2}).addTo(SM.map);
+  SM.map.fitBounds(L.latLngBounds(all),{padding:[20,20]})}catch(e){$('routeMap').classList.add('hide');rs.classList.remove('hide')}},50)}
  if(r.track.length>=3){const lats=r.track.map(p=>p[0]),lons=r.track.map(p=>p[1]);const la0=Math.min(...lats),la1=Math.max(...lats),lo0=Math.min(...lons),lo1=Math.max(...lons);const cos=Math.cos((la0+la1)/2*Math.PI/180);const wM=(lo1-lo0)*cos||1e-6,hM=(la1-la0)||1e-6;const sc=Math.min(296/wM,176/hM);const ox=(320-wM*sc)/2,oy=(200-hM*sc)/2;const P=p=>[ox+((p[1]-lo0)*cos)*sc,200-(oy+(p[0]-la0)*sc)];
   let g='';for(let i=1;i<r.track.length;i++){const a=P(r.track[i-1]),b=P(r.track[i]);g+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${free?'#ff5a1f':r.track[i][2]==='run'?'#22c55e':'#38bdf8'}" stroke-width="3" stroke-linecap="round"/>`}
   const s0=P(r.track[0]),s1=P(r.track[r.track.length-1]);g+=`<circle cx="${s0[0]}" cy="${s0[1]}" r="5" fill="#fff"/><circle cx="${s1[0]}" cy="${s1[1]}" r="5" fill="#ff453a"/>`;rs.innerHTML=g}
@@ -500,7 +618,47 @@ function showSummary(r){viewing=r;show('summary');
   $('kmTable').innerHTML='<tr><th>Km</th><th class="r">Time</th><th></th></tr>'+r.kms.map(k=>{const pk=per(k);const wdt=Math.min(100,100*fastest/pk);return `<tr><td>${k.km}${k.partial?` <span style="color:var(--muted);font-size:11px">(${(k.partial/1000).toFixed(2)} km)</span>`:''}</td><td class="r num">${fmtT(k.sec)}${k.partial?` <span style="color:var(--muted);font-size:11px">→ ${fmtPace(pk/60)}</span>`:''}</td><td style="width:40%"><div class="bar2"><i style="width:${wdt.toFixed(0)}%"></i></div></td></tr>`}).join('')}
  else $('kmTable').innerHTML='<tr><td class="note">No kilometre splits (less than 1 km recorded or GPS off).</td></tr>';
 }
+const SM={map:null};
 const backToHist=()=>{viewing=null;show('history')};
+
+// ---------- share card (Instagram) ----------
+const SH={fmt:'story',sty:'dark',route:true,photo:null};
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function drawCard(){const r=viewing;if(!r)return;const c=$('shCanvas');const W_=1080,H_=SH.fmt==='story'?1920:1080;c.width=W_;c.height=H_;const ctx=c.getContext('2d');ctx.clearRect(0,0,W_,H_);
+ const free=r.type==='run';const km=r.dist/1000;const pace=km>0.05?fmtPace((r.moving/60)/km):'–:––';
+ // background
+ if(SH.sty==='dark'){const g=ctx.createLinearGradient(0,0,0,H_);g.addColorStop(0,'#141414');g.addColorStop(1,'#000');ctx.fillStyle=g;ctx.fillRect(0,0,W_,H_)}
+ else if(SH.sty==='photo'&&SH.photo){const im=SH.photo;const s=Math.max(W_/im.width,H_/im.height);const w=im.width*s,h=im.height*s;ctx.drawImage(im,(W_-w)/2,(H_-h)/2,w,h);const g=ctx.createLinearGradient(0,0,0,H_);g.addColorStop(0,'#0008');g.addColorStop(.5,'#0002');g.addColorStop(1,'#000c');ctx.fillStyle=g;ctx.fillRect(0,0,W_,H_)}
+ else if(SH.sty==='photo'){ctx.fillStyle='#222';ctx.fillRect(0,0,W_,H_);ctx.fillStyle='#777';ctx.font='600 36px -apple-system,Inter,sans-serif';ctx.textAlign='center';ctx.fillText('Choose a photo below',W_/2,H_/2)}
+ const sticker=SH.sty==='sticker';ctx.shadowColor=sticker?'#000c':'transparent';ctx.shadowBlur=sticker?14:0;ctx.shadowOffsetY=sticker?2:0;
+ // route
+ const top=SH.fmt==='story'?260:90;let y=top;
+ if(SH.route&&r.track.length>=3){const lats=r.track.map(p=>p[0]),lons=r.track.map(p=>p[1]);const la0=Math.min(...lats),la1=Math.max(...lats),lo0=Math.min(...lons),lo1=Math.max(...lons);const cos=Math.cos((la0+la1)/2*Math.PI/180);const wM=(lo1-lo0)*cos||1e-6,hM=(la1-la0)||1e-6;const boxW=W_-240,boxH=SH.fmt==='story'?700:380;const sc=Math.min(boxW/wM,boxH/hM);const ox=(W_-wM*sc)/2,oy=y+(boxH-hM*sc)/2;const P=p=>[ox+((p[1]-lo0)*cos)*sc,oy+hM*sc-(p[0]-la0)*sc];
+  ctx.lineWidth=12;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=sticker?'#fff':'#ff5a1f';ctx.beginPath();r.track.forEach((p,i)=>{const [x,yy]=P(p);i?ctx.lineTo(x,yy):ctx.moveTo(x,yy)});ctx.stroke();
+  const [sx,sy]=P(r.track[0]),[ex,ey]=P(r.track[r.track.length-1]);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,14,0,7);ctx.fill();ctx.fillStyle='#ff453a';ctx.beginPath();ctx.arc(ex,ey,14,0,7);ctx.fill();
+  y+=boxH+60}
+ // stats
+ ctx.textAlign='left';ctx.fillStyle='#fff';const L_=110;
+ const label=(t,x,yy)=>{ctx.font='700 30px -apple-system,Inter,sans-serif';ctx.fillStyle='#ffffffb3';ctx.fillText(t.toUpperCase(),x,yy)};
+ const big=(t,x,yy,sz)=>{ctx.font=`800 ${sz}px -apple-system,Inter,sans-serif`;ctx.fillStyle='#fff';ctx.fillText(t,x,yy)};
+ if(SH.fmt==='story'){y=Math.max(y,1100);label('Distance',L_,y);big(km.toFixed(2),L_,y+150,170);ctx.font='700 56px -apple-system,Inter,sans-serif';ctx.fillText('km',L_+ctx.measureText(km.toFixed(2)).width*170/56+20,y+150);
+  y+=240;label('Time',L_,y);big(fmtT(r.moving),L_,y+80,80);label('Avg pace',560,y);big(pace+' /km',560,y+80,80);
+  if(!free){y+=160;const rs=r.segs.filter(s=>s.kind==='run');label('Workout',L_,y);big(`${rs.length} × ${r.plan.mode==='time'?fmtT(r.plan.runSec):r.plan.runKm+' km'} run / ${fmtT(r.plan.walkSec)} walk`,L_,y+64,46)}}
+ else{y=Math.max(y,620);label('Distance',L_,y);big(km.toFixed(2)+' km',L_,y+120,130);y+=200;label('Time',L_,y);big(fmtT(r.moving),L_,y+70,70);label('Avg pace',560,y);big(pace+' /km',560,y+70,70)}
+ // footer
+ ctx.font='600 30px -apple-system,Inter,sans-serif';ctx.fillStyle='#ffffff99';ctx.fillText(new Date(r.date).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}),L_,H_-90);
+ ctx.textAlign='right';ctx.fillStyle='#ff5a1f';ctx.font='800 34px -apple-system,Inter,sans-serif';ctx.fillText(free?'RUN':'INTERVAL RUN',W_-L_,H_-90);
+ ctx.shadowColor='transparent';}
+$('shareBtn').onclick=()=>{$('share').classList.add('on');drawCard()};
+$('shClose').onclick=()=>$('share').classList.remove('on');
+document.querySelectorAll('#share .seg').forEach(seg=>seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+ if(b.dataset.fmt)SH.fmt=b.dataset.fmt;if(b.dataset.sty){SH.sty=b.dataset.sty;$('shPhotoRow').classList.toggle('hide',SH.sty!=='photo')}if(b.dataset.map)SH.route=b.dataset.map==='1';drawCard()}));
+$('shPhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{SH.photo=im;drawCard()};im.src=URL.createObjectURL(f)};
+async function cardBlob(){return new Promise(res=>$('shCanvas').toBlob(res,'image/png'))}
+$('shShare').onclick=async()=>{try{const blob=await cardBlob();const file=new File([blob],'run.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'My run'});return}
+ throw new Error('noshare')}catch(e){if(e&&e.name==='AbortError')return;$('shNote').innerHTML='Sharing files isn\'t available in this browser. Tap <b>Save image</b> (or long-press the preview → Save Image), then open Instagram and post it from your Photos.'}};
+$('shSave').onclick=async()=>{const blob=await cardBlob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='run-'+new Date(viewing.date).toISOString().slice(0,10)+'.png';document.body.appendChild(a);a.click();a.remove();$('shNote').innerHTML='Saved. On iPhone, Safari puts it in <b>Files › Downloads</b> (or long-press the preview → Save Image to put it in Photos). Then open Instagram and post it.'};
 $('doneBtn').onclick=backToHist;$('doneBtn2').onclick=backToHist;
 $('delBtn').onclick=()=>{if(!viewing)return;if($('delBtn').dataset.arm){const h=LS.get('ir.history',[]).filter(x=>x.id!==viewing.id);LS.set('ir.history',h);renderHistory();delete $('delBtn').dataset.arm;$('delBtn').textContent='Delete this run';backToHist()}else{$('delBtn').dataset.arm=1;$('delBtn').textContent='Tap again to delete';setTimeout(()=>{$('delBtn').textContent='Delete this run';delete $('delBtn').dataset.arm},3000)}};
 $('copyBtn').onclick=async()=>{if(!viewing)return;const r=viewing;const km=r.dist/1000;const runSegs=r.segs.filter(s=>s.kind==='run');const rd=runSegs.reduce((a,s)=>a+s.dist,0),rt=runSegs.reduce((a,s)=>a+s.sec,0);
@@ -519,8 +677,9 @@ $('clearHist').onclick=()=>{if($('clearHist').dataset.arm){LS.set('ir.history',[
 renderHistory();
 
 // ---------- navigation ----------
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));const tabbed=['record','setup','history'].includes(id);$('tabs').classList.toggle('hide',!tabbed);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));window.scrollTo(0,0)}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(W&&!W.done&&!W.free){return}if(W&&W.free&&b.dataset.t!=='record'){return}show(b.dataset.t)});
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));const inWork=W&&!W.done&&!W.free;const tabbed=['record','map','setup','history'].includes(id)&&!inWork;$('tabs').classList.toggle('hide',!tabbed);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));window.scrollTo(0,0);
+ if(id==='map'){mapInit();mapButtons();mapRender();setTimeout(()=>{if(M.map){M.map.invalidateSize();if(M.me&&M.follow)M.map.panTo(M.me.getLatLng())}},60)}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(W&&W.free&&!['record','map'].includes(b.dataset.t)){return}show(b.dataset.t)});
 $('startBtn').onclick=startWorkout;
 gpsLabel();
 (function(){const n=$('gpsNote');if(!('geolocation'in navigator))n.textContent='GPS is not available in this browser view. Time-based intervals still work.';
