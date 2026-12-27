@@ -91,6 +91,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted
 #map.on{display:block}
 #livemap{position:absolute;inset:0;background:#111}
 .leaflet-container{background:#111;font-family:inherit}
+.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9) saturate(.4)}
 .leaflet-control-attribution{background:#000a!important;color:#888!important;font-size:9px!important}
 .leaflet-control-attribution a{color:#aaa!important}
 .mapTop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:linear-gradient(180deg,#000e,#0000);z-index:500;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
@@ -469,7 +470,7 @@ function onPos(pos){const c=pos.coords;G.status='on';G.acc=c.accuracy;const p={l
 const M={map:null,me:null,acc:null,lines:[],lastKind:null,follow:true,ready:false};
 function mapInit(){if(M.map||!window.L)return;try{
  M.map=L.map('livemap',{zoomControl:false,attributionControl:true});
- L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(M.map);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(M.map);
  M.map.setView([14.6,121.0],12);
  M.map.on('dragstart',()=>{M.follow=false;$('mFollow').classList.remove('on')});
  M.ready=true;
@@ -602,7 +603,7 @@ function showSummary(r){viewing=r;show('summary');
  else{$('chartNote').textContent=r.gps?'Not enough GPS data for a pace chart.':'No GPS on this run, so no pace chart or route.'}
  const rs=$('route');rs.innerHTML='';
  const useMap=window.L&&r.track.length>=3;$('routeMap').classList.toggle('hide',!useMap);rs.classList.toggle('hide',useMap);
- if(useMap){setTimeout(()=>{try{if(SM.map){SM.map.remove()}SM.map=L.map('routeMap',{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,touchZoom:false});L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(SM.map);
+ if(useMap){setTimeout(()=>{try{if(SM.map){SM.map.remove()}SM.map=L.map('routeMap',{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,touchZoom:false});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(SM.map);
   let seg=[],kind=r.track[0][2],all=[];const draw=()=>{if(seg.length>1)L.polyline(seg,{color:free?'#ff5a1f':kind==='run'?'#22c55e':kind==='walk'?'#38bdf8':'#f59e0b',weight:5}).addTo(SM.map)};
   for(const p of r.track){if(p[2]!==kind){draw();seg=[seg[seg.length-1]];kind=p[2]}seg.push([p[0],p[1]]);all.push([p[0],p[1]])}draw();
   L.circleMarker(all[0],{radius:6,color:'#fff',fillColor:'#fff',fillOpacity:1}).addTo(SM.map);L.circleMarker(all[all.length-1],{radius:6,color:'#fff',fillColor:'#ff453a',fillOpacity:1,weight:2}).addTo(SM.map);
