@@ -58,6 +58,18 @@ input[type=number]{width:88px;text-align:center}
 .icbtn svg{width:22px;height:22px;fill:none;stroke:var(--text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #toast{position:fixed;left:50%;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--dark);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+@keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
+@keyframes tick{0%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+@keyframes tabPop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.screen.on{animation:screenIn .26s ease-out both}
+.card,.act,.hero,.tplRow,.exCard,.hist,.recent,.bigstat,.stat{animation:fadeUp .38s ease-out both}
+.btn:active,.act:active,.tplRow .go:active,.tplRow .edit:active,.icbtn:active,.mapBtn:active{transform:scale(.96)}
+.btn,.act,.icbtn,.mapBtn{transition:transform .12s ease,background .2s}
+#toast{transform:translate(-50%,10px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.2)}
+#toast.on{transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -104,7 +116,7 @@ input[type=number]{width:88px;text-align:center}
 
   <div class="card prog">
     <div class="t"><small>This week</small><b id="wkTitle">0 of 4 sessions</b><div class="meta"><span id="wkKm">0.0 km</span><span id="wkTime">0:00</span><span id="wkDays"></span></div></div>
-    <div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="38" stroke="#f2f3f6" stroke-width="10" fill="none"/><circle id="ringArc" cx="46" cy="46" r="38" stroke="var(--accent)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8"/></svg><div class="pct" id="ringPct">0%</div></div>
+    <div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="38" stroke="#f2f3f6" stroke-width="10" fill="none"/><circle id="ringArc" cx="46" cy="46" r="38" stroke="var(--accent)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)"/></svg><div class="pct" id="ringPct">0%</div></div>
   </div>
 
   <h2>Activities</h2>
@@ -256,6 +268,8 @@ input[type=number]{width:88px;text-align:center}
 .rctl{display:flex;justify-content:center;align-items:center;gap:22px;padding:14px 0 6px}
 .round{width:104px;height:104px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:17px;letter-spacing:.06em;box-shadow:0 10px 28px rgba(238,106,59,.35);transition:transform .1s}
 .round:active{transform:scale(.96)}
+.round{position:relative}
+.round.pulse::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid rgba(238,106,59,.55);animation:pulse 1.8s ease-out infinite;pointer-events:none}
 .round.sm{width:80px;height:80px;font-size:14px;box-shadow:none}
 .round.grey{background:var(--dark)}
 .round.red{background:var(--bad)}
@@ -263,7 +277,7 @@ input[type=number]{width:88px;text-align:center}
 .lapBtn{background:var(--dark);color:#fff;border-radius:999px;padding:12px 22px;font-weight:700;font-size:15px}
 </style>
 <section id="record" class="screen">
-  <div class="rtop"><button class="back" id="recBack" style="padding:0">‹ Back</button><div class="ttl" id="rTitle">Run</div><div class="gpspill" id="gpsPillR"><i></i><span>GPS</span></div></div>
+  <div class="rtop"><button class="back" id="recBack" style="padding:0">‹ Back</button><div class="ttl" id="rTitle">Run</div><div style="display:flex;gap:6px;align-items:center"><div class="gpspill" id="gpsPillR"><i></i><span>GPS</span></div><button class="mapBtn hide" id="rMapBtn" style="padding:7px 10px;font-size:12px">🗺 Map</button></div></div>
   <div class="rmain">
     <div class="bigstat"><div class="lbl">Time</div><div class="v num" id="rTime">0:00</div></div>
     <div class="rgrid gpsOnly">
@@ -277,56 +291,67 @@ input[type=number]{width:88px;text-align:center}
     </div>
     <div class="hide" id="swimRow"><button class="lapBtn" id="rLap">+ Lap</button><div class="rmode" id="rLapsTxt">0 laps · 0 m</div></div>
   </div>
-  <div class="rctl" id="rIdle"><button class="round" id="rStart">START</button></div>
+  <div class="rctl" id="rIdle"><button class="round pulse" id="rStart">START</button></div>
   <div class="rctl hide" id="rLive">
     <button class="round sm red" id="rStop">FINISH</button>
     <button class="round sm grey" id="rPause">PAUSE</button>
   </div>
   <div class="rmode" id="rModeTxt"></div>
-  <button class="back hide" id="rMapBtn" style="margin-top:6px">View map ›</button>
 </section>
 
-<!-- ============ MAP (live) ============ -->
+<!-- ============ MAP (live route + stats overlay) ============ -->
 <style>
 #map{padding:0;position:relative;display:none}
 #map.on{display:block}
 #livemap{position:absolute;inset:0;background:#e9ebef}
 .leaflet-container{background:#e9ebef;font-family:inherit}
 .leaflet-control-attribution{background:#fffa!important;color:#777!important;font-size:9px!important}
+.meDot{width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 2px rgba(238,106,59,.35);position:relative}
+.meDot::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--accent);animation:pulse 1.6s ease-out infinite}
 .mapTop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;z-index:500;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .mapTop *{pointer-events:auto}
-.mapStats{display:flex;gap:16px;background:#fff;border-radius:18px;padding:10px 14px;box-shadow:var(--sh)}
-.mapStats .v{font-size:24px;font-weight:800;line-height:1}
-.mapStats .lbl{font-size:10px}
 .mapBtn{background:#fff;color:var(--text);border-radius:999px;padding:10px 12px;font-weight:700;font-size:13px;box-shadow:var(--sh)}
 .mapBtn.on{background:var(--accent);color:#fff}
-.mapBottom{position:absolute;left:0;right:0;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px);z-index:500;display:flex;justify-content:center;gap:16px;pointer-events:none}
-.mapBottom *{pointer-events:auto}
-.mapBottom.noTabs{bottom:calc(env(safe-area-inset-bottom) + 16px)}
-.mapPhase{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 72px);z-index:500;text-align:center;pointer-events:none}
-.mapPhase span{display:inline-block;padding:8px 16px;border-radius:999px;font-weight:800;letter-spacing:.08em;font-size:13px;background:#fff;box-shadow:var(--sh)}
-.mapPhase.run span{background:#dcfce7;color:#166534}.mapPhase.walk span{background:#dbeafe;color:#1e40af}.mapPhase.warm span,.mapPhase.cool span{background:#fef3c7;color:#92400e}
-.mapNote{position:absolute;left:0;right:0;top:45%;text-align:center;color:var(--muted);font-size:13px;padding:0 30px;z-index:400;pointer-events:none}
+.mapPhase{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:500;text-align:center;pointer-events:none}
+.mapPhase span{display:inline-block;padding:9px 18px;border-radius:999px;font-weight:800;letter-spacing:.08em;font-size:14px;background:#fff;box-shadow:var(--sh);animation:pop .4s}
+.mapPhase.run span{background:#16a34a;color:#fff}.mapPhase.walk span{background:#2563eb;color:#fff}.mapPhase.warm span,.mapPhase.cool span{background:#d97706;color:#fff}
+.mapNote{position:absolute;left:0;right:0;top:40%;text-align:center;color:var(--muted);font-size:13px;padding:0 30px;z-index:400;pointer-events:none}
+.mapCard{position:absolute;left:10px;right:10px;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 10px);z-index:500;background:rgba(255,255,255,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:28px;padding:6px 18px 14px;box-shadow:0 10px 40px rgba(20,20,40,.18);transition:bottom .25s ease}
+.mapCard.noTabs{bottom:calc(env(safe-area-inset-bottom) + 10px)}
+.mapHandle{display:block;width:44px;height:5px;border-radius:3px;background:#d0d3da;margin:4px auto 8px}
+.mcBig{text-align:center}
+.mcBig .v{font-size:min(20vw,84px);font-weight:800;line-height:1;letter-spacing:-.04em}
+.mcRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;text-align:center}
+.mcRow .v{font-size:26px;font-weight:800;line-height:1.1}
+.mcRow.alert .pc .v{color:var(--bad)}
+.mcSmall{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--muted);margin-top:8px;font-weight:600}
+.mapCard.collapsed .mcBig,.mapCard.collapsed .mcSmall{display:none}
+.mapCard.collapsed .mcRow{margin-top:0}
+.mapCard.collapsed .mcRow .v{font-size:22px}
+.mapBottom{display:flex;justify-content:center;gap:16px;padding:12px 0 0}
 </style>
 <section id="map" class="screen">
   <div id="livemap"></div>
-  <div class="mapNote" id="mapNote">Map tiles need an internet connection. Start a GPS activity and your position will appear here.</div>
+  <div class="mapNote" id="mapNote">Map tiles need an internet connection. Start a GPS activity and your position and route will appear here.</div>
   <div class="mapTop">
-    <div class="mapStats">
-      <div><div class="lbl">Time</div><div class="v num" id="mTime">0:00</div></div>
-      <div><div class="lbl">km</div><div class="v num" id="mDist">0.00</div></div>
-      <div><div class="lbl" id="mPaceLbl">Pace</div><div class="v num" id="mPace">–:––</div></div>
-    </div>
-    <div style="display:flex;gap:8px;flex-direction:column;align-items:flex-end">
-      <button class="mapBtn on" id="mFollow">◎ Follow</button>
-      <button class="mapBtn hide" id="mBack">‹ Timer</button>
-    </div>
+    <div style="display:flex;gap:8px;align-items:center"><button class="mapBtn hide" id="mBack">‹ Stats</button><span class="gpspill" id="gpsPillM"><i></i><span>GPS</span></span></div>
+    <button class="mapBtn on" id="mFollow">◎ Follow</button>
   </div>
   <div class="mapPhase hide" id="mPhase"><span id="mPhaseTxt">RUN</span></div>
-  <div class="mapBottom" id="mapBottom">
-    <button class="round" id="mStart">START</button>
-    <button class="round sm red hide" id="mStop">FINISH</button>
-    <button class="round sm grey hide" id="mPause">PAUSE</button>
+  <div class="mapCard" id="mapCard">
+    <button class="mapHandle" id="mapToggle" aria-label="Collapse stats"></button>
+    <div class="mcBig"><div class="lbl">Time</div><div class="v num" id="mTime">0:00</div></div>
+    <div class="mcRow" id="mcRow">
+      <div><div class="lbl">Distance km</div><div class="v num" id="mDist">0.00</div></div>
+      <div class="pc"><div class="lbl" id="mPaceLbl">Pace</div><div class="v num" id="mPace">–:––</div></div>
+      <div><div class="lbl" id="mAvgLbl">Avg pace</div><div class="v num" id="mAvg">–:––</div></div>
+    </div>
+    <div class="mcSmall"><span id="mElev">↑ 0 m</span><span id="mLast">Last km –:––</span><span id="mSeg" class="hide"></span></div>
+    <div class="mapBottom" id="mapBottom">
+      <button class="round pulse" id="mStart">START</button>
+      <button class="round sm red hide" id="mStop">FINISH</button>
+      <button class="round sm grey hide" id="mPause">PAUSE</button>
+    </div>
   </div>
 </section>
 
@@ -340,6 +365,8 @@ input[type=number]{width:88px;text-align:center}
 .phase.warm,.phase.cool{background:linear-gradient(180deg,#f59e0b,#d97706)}
 .phase .plbl{font-size:15px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.95}
 .phase .big{font-size:min(26vw,120px);font-weight:800;line-height:1;margin:10px 0 4px;letter-spacing:-.04em}
+.phase.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.2)}
+.phase .big.tick{animation:tick .3s ease-out}
 .phase .sub{font-size:15px;opacity:.9}
 .phase .next{font-size:13px;opacity:.85;margin-top:14px}
 .bar{height:6px;background:#0002;border-radius:3px;overflow:hidden;margin-top:16px}
@@ -539,6 +566,7 @@ svg.route{width:100%;height:200px;display:block;background:#f2f3f6;border-radius
 .tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tab) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -6px 24px rgba(20,20,40,.08);display:flex;justify-content:space-around;z-index:10}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted)}
 .tabs button.on{color:var(--accent)}
+.tabs button.on svg{animation:tabPop .3s ease-out}
 .tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <nav class="tabs" id="tabs">
@@ -555,6 +583,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtT=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 const fmtPace=p=>(!isFinite(p)||p<=0||p>40)?'–:––':fmtT(p*60);
+function countUp(el,target,dec,suffix=''){const t0=performance.now(),dur=700;const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=(target*e).toFixed(dec)+suffix;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 let toastT=null;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 
 // ---------- activities ----------
@@ -635,11 +664,11 @@ $('weightKg').oninput=()=>{const v=parseFloat($('weightKg').value);if(v>=30&&v<=
 document.querySelectorAll('.stepper button[data-k]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k,d=+b.dataset.d;let v=(S[k]||0)+d;v=Math.min(LIM[k][1],Math.max(LIM[k][0],v));S[k]=k==='runKm'?Math.round(v*100)/100:v;if(['runSec','runKm','walkSec','reps','warmSec','coolSec'].includes(k))EDIT.dirty=true;saveS();renderSetup();renderActOpts();renderProfile()}));
 
 // ---------- home ----------
-function renderHome(){$('acts').innerHTML=ACT_ORDER.map(a=>`<button class="act" data-act="${a}"><div class="ic">${ACT[a].icon}</div><b>${ACT[a].name}</b></button>`).join('');
+function renderHome(){$('acts').innerHTML=ACT_ORDER.map((a,i)=>`<button class="act" data-act="${a}" style="animation-delay:${i*45}ms"><div class="ic">${ACT[a].icon}</div><b>${ACT[a].name}</b></button>`).join('');
  const h=LS.get('ir.history',[]);const now=new Date();const day=now.getDay()||7;const mon=new Date(now);mon.setHours(0,0,0,0);mon.setDate(now.getDate()-day+1);
  const wk=h.filter(r=>new Date(r.date)>=mon);const km=wk.reduce((x,r)=>x+(r.dist||0),0)/1000,tm=wk.reduce((x,r)=>x+(r.moving||0),0);const n=wk.length,g=S.goal||4;const pct=Math.min(1,n/g);
  $('wkTitle').textContent=`${n} of ${g} sessions`;$('wkKm').textContent=km.toFixed(1)+' km';$('wkTime').textContent=fmtT(tm);$('wkDays').textContent=new Set(wk.map(r=>r.date.slice(0,10))).size+' active days';
- $('ringArc').style.strokeDashoffset=(238.8*(1-pct)).toFixed(1);$('ringPct').textContent=Math.round(pct*100)+'%';
+ const arc=$('ringArc');arc.style.transition='none';arc.style.strokeDashoffset='238.8';void arc.getBoundingClientRect();arc.style.transition='';requestAnimationFrame(()=>{arc.style.strokeDashoffset=(238.8*(1-pct)).toFixed(1)});countUp($('ringPct'),Math.round(pct*100),0,'%');
  const [fa,fid]=(S.featured||'run:p1').split(':');const ft=findTpl(fa,fid)||findTpl('run','p1');const FA=act(fa);$('heroTitle').textContent=ft.name;$('heroL1').textContent='⏱ ~'+Math.round(tplMinutes(fa,ft))+' minutes';$('heroL2').textContent=FA.icon+' '+FA.name+' · '+tplDesc(fa,ft);$('heroIc').textContent=FA.icon;$('heroCard').dataset.act=fa;$('heroCard').dataset.id=ft.id;
  const rec=h.slice(0,3);$('recentEmpty').classList.toggle('hide',rec.length>0);$('recentList').innerHTML=rec.map(histRow).join('')}
 $('acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(b)openActivity(b.dataset.act)});
@@ -709,7 +738,7 @@ const R=6371000;
 function hav(a,b){const dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lon-a.lon)*Math.PI/180,la1=a.lat*Math.PI/180,la2=b.lat*Math.PI/180;const h=Math.sin(dLat/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 let G={watch:null,status:'off',acc:null,last:null,dist:0,elev:0,lastAlt:null,recent:[]};
 function gpsText(){if(G.status==='off')return['','GPS off'];if(G.status==='denied')return['bad','GPS blocked — allow Location for this site'];if(G.status==='unavail')return['bad','GPS unavailable here'];if(G.status==='wait')return['','GPS: acquiring…'];const a=G.acc;return[a<=15?'good':a<=35?'fair':'bad',`GPS ±${Math.round(a)} m${a>35?' (weak)':''}`]}
-function gpsLabel(){const [c,t]=gpsText();for(const id of ['gpsPillR','gpsPillW']){const p=$(id);p.className='gpspill '+c;p.querySelector('span').textContent=t}}
+function gpsLabel(){const [c,t]=gpsText();for(const id of ['gpsPillR','gpsPillW','gpsPillM']){const p=$(id);p.className='gpspill '+c;p.querySelector('span').textContent=t}}
 function startGPS(){if(G.watch!=null)return;if(!('geolocation'in navigator)){G.status='unavail';gpsLabel();return}
  G.status='wait';gpsLabel();
  try{G.watch=navigator.geolocation.watchPosition(onPos,err=>{G.status=err.code===1?'denied':'unavail';gpsLabel()},{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}catch(e){G.status='unavail';gpsLabel()}}
@@ -739,24 +768,29 @@ function mapInit(){if(M.map||!window.L)return;try{M.map=L.map('livemap',{zoomCon
  M.map.on('dragstart',()=>{M.follow=false;$('mFollow').classList.remove('on')});M.ready=true;
  if(W&&W.track.length)W.track.forEach(p=>mapAddPoint(p.lat,p.lon,p.ph));if(G.last)mapSetPos(G.last.lat,G.last.lon,G.last.acc||20)}catch(e){}}
 function mapSetPos(lat,lon,acc){if(!M.ready)return;$('mapNote').classList.add('hide');
- if(!M.me){M.me=L.circleMarker([lat,lon],{radius:9,color:'#fff',weight:3,fillColor:'#ee6a3b',fillOpacity:1}).addTo(M.map);M.acc=L.circle([lat,lon],{radius:acc,color:'#ee6a3b',weight:1,fillOpacity:.08}).addTo(M.map);M.map.setView([lat,lon],17)}
+ if(!M.me){M.me=L.marker([lat,lon],{icon:L.divIcon({className:'meDot',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,zIndexOffset:1000}).addTo(M.map);M.acc=L.circle([lat,lon],{radius:acc,color:'#ee6a3b',weight:1,fillOpacity:.08}).addTo(M.map);M.map.setView([lat,lon],17)}
  else{M.me.setLatLng([lat,lon]);M.acc.setLatLng([lat,lon]).setRadius(acc)}
  if(M.follow&&$('map').classList.contains('on'))M.map.panTo([lat,lon],{animate:true,duration:.5})}
 function mapAddPoint(lat,lon,kind){if(!M.ready)return;const col=kind==='run'?'#22c55e':kind==='walk'?'#3b82f6':'#f59e0b';
  if(!M.lines.length||M.lastKind!==kind){const prev=M.lines.length?M.lines[M.lines.length-1].getLatLngs().slice(-1):[];M.lines.push(L.polyline(prev.concat([[lat,lon]]),{color:col,weight:5,opacity:.9}).addTo(M.map));M.lastKind=kind}
  else M.lines[M.lines.length-1].addLatLng([lat,lon])}
 function mapReset(){if(!M.ready)return;M.lines.forEach(l=>l.remove());M.lines=[];M.lastKind=null;M.follow=true;$('mFollow').classList.add('on')}
-function mapRender(){if(!W){$('mTime').textContent='0:00';$('mDist').textContent='0.00';$('mPace').textContent='–:––';$('mPhase').classList.add('hide');return}
- const met=metricOf(W.act);$('mPaceLbl').textContent=met==='speed'?'km/h':'Pace';$('mTime').textContent=fmtT(W.moving);$('mDist').textContent=(W.dist/1000).toFixed(2);$('mPace').textContent=fmtM(curPace(),met);
- const s=W.seg;if(!W.free&&s){$('mPhase').className='mapPhase '+s.kind;$('mPhaseTxt').textContent=(s.label+(s.rep?' '+s.rep:'')).toUpperCase()+(s.targetSec!=null?' · '+fmtT(Math.ceil(s.targetSec-s.elapsed)):s.targetKm?' · '+Math.max(0,s.targetKm-s.dist/1000).toFixed(2)+' km':'')}else $('mPhase').classList.add('hide');
- $('mPause').textContent=W.paused?'RESUME':'PAUSE';$('mPause').style.background=W.paused?'var(--accent)':''}
-function mapButtons(){const live=W&&!W.done;$('mStart').classList.toggle('hide',!!live);$('mStop').classList.toggle('hide',!live);$('mPause').classList.toggle('hide',!live);$('mBack').classList.toggle('hide',!live);$('mBack').textContent=live&&!W.free?'‹ Timer':'‹ Stats';$('mapBottom').classList.toggle('noTabs',!!live)}
+function mapRender(){const card=$('mapCard');if(!W){$('mTime').textContent='0:00';$('mDist').textContent='0.00';$('mPace').textContent='–:––';$('mAvg').textContent='–:––';$('mElev').textContent='↑ 0 m';$('mLast').textContent='Last km –:––';$('mPhase').classList.add('hide');$('mSeg').classList.add('hide');$('mcRow').classList.remove('alert');return}
+ const met=metricOf(W.act);$('mPaceLbl').textContent=met==='speed'?'km/h':'Pace';$('mAvgLbl').textContent=met==='speed'?'Avg km/h':'Avg pace';
+ const p=curPace();const avg=W.dist>50?(W.moving/60)/(W.dist/1000):NaN;
+ $('mTime').textContent=fmtT(W.moving);$('mDist').textContent=(W.dist/1000).toFixed(2);$('mPace').textContent=fmtM(p,met);$('mAvg').textContent=fmtM(avg,met);$('mElev').textContent='↑ '+Math.round(G.elev)+' m';$('mLast').textContent='Last km '+(W.lastKm?fmtT(W.lastKm):'–:––');
+ $('mcRow').classList.toggle('alert',W.seg&&W.seg.kind==='run'&&act(W.act).alert&&isFinite(p)&&p>S.paceCap);
+ const s=W.seg;if(!W.free&&s){const txt=(s.label+(s.rep?' '+s.rep:'')).toUpperCase()+(s.targetSec!=null?' · '+fmtT(Math.ceil(s.targetSec-s.elapsed)):s.targetKm?' · '+Math.max(0,s.targetKm-s.dist/1000).toFixed(2)+' km':'');
+  if($('mPhase').dataset.kind!==s.kind+s.rep){$('mPhase').dataset.kind=s.kind+s.rep;$('mPhase').className='mapPhase '+s.kind}$('mPhaseTxt').textContent=txt;$('mSeg').classList.remove('hide');$('mSeg').textContent='Segment '+(s.dist/1000).toFixed(2)+' km'}else{$('mPhase').classList.add('hide');$('mSeg').classList.add('hide')}
+ $('mPause').textContent=W.paused?'RESUME':'PAUSE';$('mPause').style.background=W.paused?'var(--accent)':'';$('mTime').style.opacity=W.paused?.5:1}
+function mapButtons(){const live=W&&!W.done;$('mStart').classList.toggle('hide',!!live);$('mStop').classList.toggle('hide',!live);$('mPause').classList.toggle('hide',!live);$('mBack').classList.toggle('hide',!live);$('mBack').textContent=live&&!W.free?'‹ Timer':'‹ Stats';$('mapCard').classList.toggle('noTabs',!!live);$('mStart').classList.toggle('pulse',!live)}
 $('mFollow').onclick=()=>{M.follow=!M.follow;$('mFollow').classList.toggle('on',M.follow);if(M.follow&&M.me&&M.map)M.map.panTo(M.me.getLatLng())};
 $('mStart').onclick=()=>{CUR=S.lastGps||'run';begin(true,CUR)};
 $('mPause').onclick=()=>togglePause();
 $('mStop').onclick=()=>armStop($('mStop'),'SURE?');
 $('mBack').onclick=()=>show(W&&!W.free?'work':'record');
 $('wMap').onclick=()=>show('map');
+$('mapToggle').onclick=()=>$('mapCard').classList.toggle('collapsed');
 $('rMapBtn').onclick=()=>show('map');
 </script>
 
@@ -790,7 +824,7 @@ function nextSeg(){
  W.i++;W.halfSaid=false;W.cd={};W.slowSince=null;
  if(W.i>=W.segs.length){finish();return}
  const s=W.segs[W.i];W.seg={kind:s.kind,label:s.label,rep:s.rep,targetSec:s.sec,targetKm:s.km,elapsed:0,dist:0,startT:Date.now()};
- $('phase').className='phase '+s.kind;const nxt=W.segs[W.i+1];
+ const ph=$('phase');ph.className='phase '+s.kind;void ph.offsetWidth;ph.classList.add('pop');const nxt=W.segs[W.i+1];
  $('phNext').textContent=nxt?('Next: '+nxt.label+(nxt.sec?' '+fmtT(nxt.sec):nxt.km?' '+nxt.km.toFixed(2)+' km':'')):'Last segment';
  $('sRep').textContent=(s.rep||0)+'/'+W.segs.filter(x=>x.kind==='run').length;
  vib(s.kind==='run'?[200,100,200]:[300]);
@@ -803,7 +837,7 @@ function loop(){if(!W||W.done)return;const now=Date.now();const dt=(now-W.lastTi
  W.elapsed+=dt;W.moving+=dt;W.seg.elapsed+=dt;const s=W.seg;
  if(!s.open){
   if(s.targetSec!=null){const rem=s.targetSec-s.elapsed;if(rem<=0){nextSeg();return}
-   for(const k of [3,2,1]){if(rem<=k&&!W.cd[k]){W.cd[k]=1;beep(k===1?880:660,.12)}}
+   for(const k of [3,2,1]){if(rem<=k&&!W.cd[k]){W.cd[k]=1;beep(k===1?880:660,.12);const bg=$('phBig');bg.classList.remove('tick');void bg.offsetWidth;bg.classList.add('tick')}}
    if(!W.halfSaid&&s.kind==='run'&&s.targetSec>=120&&s.elapsed>=s.targetSec/2){W.halfSaid=true;say('Halfway')}}
   else{const remKm=s.targetKm-s.dist/1000;if(remKm<=0){nextSeg();return}
    if(!W.halfSaid&&s.dist/1000>=s.targetKm/2){W.halfSaid=true;say('Halfway')}
@@ -895,9 +929,9 @@ function showSummary(r){viewing=r;show('summary');const A=act(r.act);const met=m
  const km=r.dist/1000;const runSegs=r.segs.filter(s=>s.kind==='run'),walkSegs=r.segs.filter(s=>s.kind!=='run');const rd=runSegs.reduce((a,s)=>a+s.dist,0),rt=runSegs.reduce((a,s)=>a+s.sec,0),wd=walkSegs.reduce((a,s)=>a+s.dist,0);
  $('hCal').textContent=Math.round(calories(r));$('hElapsed').textContent=fmtT(r.elapsed);$('hElev').textContent=r.elev||0;$('statElev').classList.toggle('hide',met==='none'||met==='swim');
  ['chartWrap','routeWrap','segWrap','kmWrap','liftWrap','heroRunRow','heroRow2'].forEach(id=>$(id).classList.add('hide'));
- if(str){$('hDistLbl').textContent='Volume kg';$('hDist').textContent=String(r.volume||0);$('heroRow2').classList.remove('hide');$('hTime').textContent=fmtT(r.moving);$('hTimeLbl').textContent='duration';$('hPace').textContent=String(r.setsDone||0);$('hPaceLbl').textContent='sets';const best=Math.max(0,...(r.exercises||[]).flatMap(e=>e.sets.map(s=>s.kg)));$('hBestKm').textContent=best?best+' kg':'–';$('hBestLbl').textContent='heaviest';
+ if(str){$('hDistLbl').textContent='Volume kg';countUp($('hDist'),r.volume||0,0);$('heroRow2').classList.remove('hide');$('hTime').textContent=fmtT(r.moving);$('hTimeLbl').textContent='duration';$('hPace').textContent=String(r.setsDone||0);$('hPaceLbl').textContent='sets';const best=Math.max(0,...(r.exercises||[]).flatMap(e=>e.sets.map(s=>s.kg)));$('hBestKm').textContent=best?best+' kg':'–';$('hBestLbl').textContent='heaviest';
   $('liftWrap').classList.remove('hide');$('liftTable').innerHTML='<tr><th>Exercise</th><th class="r">Sets</th><th class="r">Best</th></tr>'+(r.exercises||[]).map(e=>{const done=e.sets.filter(s=>s.done);const best=done.reduce((b,s)=>s.kg*s.reps>b.kg*b.reps?s:b,{kg:0,reps:0});return '<tr><td><b>'+esc(e.name)+'</b><br><span class="note">'+done.map(s=>(s.kg||'bw')+'×'+s.reps).join(' · ')+'</span></td><td class="r num">'+done.length+'</td><td class="r num">'+(best.reps?(best.kg||'bw')+'×'+best.reps:'–')+'</td></tr>'}).join('');return}
- if(met==='swim'){$('hDistLbl').textContent='Distance m';$('hDist').textContent=String(Math.round(r.dist));$('heroRow2').classList.remove('hide');$('hTime').textContent=fmtT(r.moving);$('hTimeLbl').textContent='time';$('hPace').textContent=r.dist>0?fmtT(r.moving/(r.dist/100)):'–:––';$('hPaceLbl').textContent='avg /100 m';$('hBestKm').textContent=String(r.laps||0);$('hBestLbl').textContent='laps';
+ if(met==='swim'){$('hDistLbl').textContent='Distance m';countUp($('hDist'),Math.round(r.dist),0);$('heroRow2').classList.remove('hide');$('hTime').textContent=fmtT(r.moving);$('hTimeLbl').textContent='time';$('hPace').textContent=r.dist>0?fmtT(r.moving/(r.dist/100)):'–:––';$('hPaceLbl').textContent='avg /100 m';$('hBestKm').textContent=String(r.laps||0);$('hBestLbl').textContent='laps';
   if(r.lapTimes&&r.lapTimes.length){$('kmWrap').classList.remove('hide');$('kmTitle').textContent='Laps';const fastest=Math.min(...r.lapTimes);$('kmTable').innerHTML='<tr><th>Lap</th><th class="r">Time</th><th></th></tr>'+r.lapTimes.map((t,i)=>'<tr><td>'+(i+1)+'</td><td class="r num">'+fmtT(t)+'</td><td style="width:40%"><div class="bar2"><i style="width:'+Math.min(100,100*fastest/t).toFixed(0)+'%"></i></div></td></tr>').join('')}
   return}
  if(met==='none'){$('hDistLbl').textContent='Time';$('hDist').textContent=fmtT(r.moving);
@@ -905,7 +939,7 @@ function showSummary(r){viewing=r;show('summary');const A=act(r.act);const met=m
    $('segWrap').classList.remove('hide');$('segTable').innerHTML='<tr><th>#</th><th>Segment</th><th class="r">Time</th></tr>'+r.segs.map((s,i)=>'<tr><td>'+(i+1)+'</td><td><span class="tag '+s.kind+'">'+esc(s.label)+(s.rep?' '+s.rep:'')+'</span></td><td class="r num">'+fmtT(s.sec)+'</td></tr>').join('')}
   return}
  // GPS activities
- $('hDistLbl').textContent='Distance km';$('hDist').textContent=km.toFixed(2);$('heroRow2').classList.remove('hide');$('hTime').textContent=fmtT(r.moving);$('hTimeLbl').textContent='moving time';
+ $('hDistLbl').textContent='Distance km';countUp($('hDist'),km,2);$('heroRow2').classList.remove('hide');$('hTime').textContent=fmtT(r.moving);$('hTimeLbl').textContent='moving time';
  const avgPace=km>0.05?(r.moving/60)/km:NaN;$('hPace').textContent=fmtM(avgPace,met);$('hPaceLbl').textContent=met==='speed'?'avg km/h':'avg pace /km';
  const full=r.kms.filter(k=>!k.partial);$('hBestKm').textContent=full.length?(met==='speed'?(3600/Math.min(...full.map(k=>k.sec))).toFixed(1):fmtT(Math.min(...full.map(k=>k.sec)))):'–:––';$('hBestLbl').textContent=met==='speed'?'best km km/h':'best km';
  const ph=A.ph||['Work','Rest'];
