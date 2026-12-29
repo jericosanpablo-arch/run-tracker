@@ -124,7 +124,7 @@ input[type=number]{width:88px;text-align:center}
     <div class="ss"><button class="btn" id="draftResume">Resume</button><button class="btn ghost" id="draftSave">Save</button><button class="btn danger" id="draftDrop">Discard</button></div>
   </div>
   <div class="card notice hide" id="fullCard">
-    <b>Storage is full</b><div class="plan" id="fullInfo"></div>
+    <b>History could not be saved</b><div class="plan" id="fullInfo"></div>
     <div class="ss"><button class="btn" id="fullGo">Go to backup</button></div>
   </div>
 
@@ -566,7 +566,7 @@ svg.route{width:100%;height:200px;display:block;background:#f2f3f6;border-radius
   <div class="totals" id="totals"></div>
   <div class="card" style="margin-top:10px"><div class="lbl" id="barsTitle">Distance by day</div><div class="bars" id="bars"></div><div class="barLbl" id="barLbl"></div></div>
   <h2>Sessions</h2>
-  <div class="card"><div class="plan" id="historyEmpty">No sessions yet. Finished sessions show up here (saved on this phone only).</div><div id="historyList"></div></div>
+  <div class="card"><div class="plan" id="historyEmpty">No sessions yet. Finished sessions show up here (saved on this phone only).</div><div id="historyList"></div><button class="addSet hide" id="moreHist"></button></div>
   <h2>Backup</h2>
   <div class="card">
     <div class="ss"><button class="btn ghost" id="expBtn" style="font-size:14px;padding:12px;box-shadow:none;background:#f2f3f6">Export backup</button><label class="btn ghost" style="font-size:14px;padding:12px;cursor:pointer;box-shadow:none;background:#f2f3f6">Import backup<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label></div>
@@ -683,7 +683,7 @@ document.querySelectorAll('.stepper button[data-k]').forEach(b=>b.addEventListen
 
 // ---------- home ----------
 function renderHome(){renderNotices();$('acts').innerHTML=ACT_ORDER.map((a,i)=>`<button class="act" data-act="${a}" style="animation-delay:${i*45}ms"><div class="ic">${ACT[a].icon}</div><b>${ACT[a].name}</b></button>`).join('');
- const h=LS.get('ir.history',[]);const now=new Date();const day=now.getDay()||7;const mon=new Date(now);mon.setHours(0,0,0,0);mon.setDate(now.getDate()-day+1);
+ const h=HIST;const now=new Date();const day=now.getDay()||7;const mon=new Date(now);mon.setHours(0,0,0,0);mon.setDate(now.getDate()-day+1);
  const wk=h.filter(r=>new Date(r.date)>=mon);const km=wk.reduce((x,r)=>x+(r.dist||0),0)/1000,tm=wk.reduce((x,r)=>x+(r.moving||0),0);const n=wk.length,g=S.goal||4;const pct=Math.min(1,n/g);
  $('wkTitle').textContent=`${n} of ${g} sessions`;$('wkKm').textContent=km.toFixed(1)+' km';$('wkTime').textContent=fmtT(tm);$('wkDays').textContent=new Set(wk.map(r=>r.date.slice(0,10))).size+' active days';
  const arc=$('ringArc');arc.style.transition='none';arc.style.strokeDashoffset='238.8';void arc.getBoundingClientRect();arc.style.transition='';requestAnimationFrame(()=>{arc.style.strokeDashoffset=(238.8*(1-pct)).toFixed(1)});countUp($('ringPct'),Math.round(pct*100),0,'%');
@@ -692,7 +692,7 @@ function renderHome(){renderNotices();$('acts').innerHTML=ACT_ORDER.map((a,i)=>`
 $('acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(b)openActivity(b.dataset.act)});
 $('heroCard').onclick=()=>{const a=$('heroCard').dataset.act,t=findTpl(a,$('heroCard').dataset.id);if(t){CUR=a;startTemplate(t)}};
 $('seeAll').onclick=()=>show('history');
-$('recentList').addEventListener('click',e=>{const b=e.target.closest('.hist');if(!b)return;const r=LS.get('ir.history',[]).find(x=>x.id==b.dataset.id);if(r)showSummary(r)});
+$('recentList').addEventListener('click',e=>{const b=e.target.closest('.hist');if(!b)return;const r=HIST.find(x=>x.id==b.dataset.id);if(r)showSummary(r)});
 
 // ---------- activity page ----------
 function openActivity(a){CUR=a;const A=act(a);$('actIcon').textContent=A.icon;$('actName').textContent=A.name;
@@ -817,9 +817,11 @@ $('rMapBtn').onclick=()=>show('map');
 let W=null,tick=null,viewing=null;
 
 // ---------- autosave & safe history ----------
-// ir.live = the workout in progress; ir.pending = finished sessions that did not fit in history
+// Finished sessions live in IndexedDB (one record each). HIST is the in-memory copy that every screen reads.
+// localStorage keeps only small things that must be written instantly:
+// ir.live = the workout in progress; ir.pending = finished sessions not yet confirmed in IndexedDB
 const LIVE_EVERY=5000;
-let DRAFT=LS.get('ir.live',null),PENDING=LS.get('ir.pending',[]),lastLive=0,liveWarned=false;
+let DRAFT=LS.get('ir.live',null),PENDING=LS.get('ir.pending',[]),lastLive=0,liveWarned=false,HIST=[],saveFailed=false;
 if(!Array.isArray(PENDING))PENDING=[];
 if(!DRAFT||DRAFT.v!==1||!(DRAFT.kind==='lift'?DRAFT.lw&&Array.isArray(DRAFT.lw.ex):DRAFT.w&&DRAFT.w.seg&&Array.isArray(DRAFT.track)&&ACT[DRAFT.w.act]))DRAFT=null;
 function saveLive(){let d;const at=Date.now();
@@ -831,20 +833,54 @@ function saveLive(){let d;const at=Date.now();
 function autosave(){if(Date.now()-lastLive>=LIVE_EVERY)saveLive()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveLive()});
 window.addEventListener('pagehide',saveLive);
-// Adds a finished session to history. Never drops older ones; if it does not fit it is parked in ir.pending.
-function commitSession(rec){
- const next=[rec,...LS.get('ir.history',[])].sort((a,b)=>new Date(b.date)-new Date(a.date));
- if(LS.set('ir.history',next,true)){LS.del('ir.live');return true}
- let raw=null;try{raw=localStorage.getItem('ir.live')}catch(e){}
- LS.del('ir.live'); // the autosave copy takes space too, so retry without it
- if(LS.set('ir.history',next,true))return true;
- PENDING.unshift(rec);
- if(!LS.set('ir.pending',PENDING,true)&&raw!=null){try{localStorage.setItem('ir.live',raw)}catch(e){}}
- toast('Storage is full. Export a backup now.');return false}
-function retryPending(){if(!PENDING.length)return;const h=LS.get('ir.history',[]);const ids=new Set(h.map(r=>r.id));
- const next=h.concat(PENDING.filter(r=>!ids.has(r.id))).sort((a,b)=>new Date(b.date)-new Date(a.date));
- LS.del('ir.pending');
- if(LS.set('ir.history',next,true))PENDING=[];else LS.set('ir.pending',PENDING,true)}
+const byDate=(a,b)=>new Date(b.date)-new Date(a.date);
+const DB={conn:null,
+ open(){if(DB.conn)return Promise.resolve(DB.conn);
+  return new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('timeout')),4000);const q=indexedDB.open('interval-run',1);
+   q.onupgradeneeded=()=>q.result.createObjectStore('runs',{keyPath:'id'});
+   q.onerror=()=>{clearTimeout(t);no(q.error)};
+   q.onsuccess=()=>{clearTimeout(t);const c=q.result;DB.conn=c;c.onclose=()=>{DB.conn=null};c.onversionchange=()=>{c.close();DB.conn=null};ok(c)}})},
+ // Runs fn(store) in one transaction: everything in it is saved, or nothing is
+ async tx(mode,fn){for(let go=0;;go++){try{const c=await DB.open();return await new Promise((ok,no)=>{const t=c.transaction('runs',mode,{durability:'strict'});const q=fn(t.objectStore('runs'));t.oncomplete=()=>ok(q&&q.result);t.onabort=t.onerror=()=>no(t.error||new Error('aborted'))})}
+  catch(e){DB.conn=null;if(go||(e&&e.name==='QuotaExceededError'))throw e}}}, // phones can drop the connection in the background, so retry once
+ all(){return DB.tx('readonly',st=>st.getAll())},
+ put(recs){return DB.tx('readwrite',st=>{recs.forEach(x=>st.put(x))})},
+ del(id){return DB.tx('readwrite',st=>{st.delete(id)})},
+ clear(){return DB.tx('readwrite',st=>{st.clear()})}};
+// Other open tabs reload their copy when history changes here
+const CH='BroadcastChannel'in window?new BroadcastChannel('interval-run'):null;
+if(CH)CH.onmessage=()=>loadHistory().then(refresh).catch(()=>{});
+const changed=()=>{if(CH)CH.postMessage('history')};
+const refresh=()=>{renderHistory();renderHome()};
+function savePending(){if(PENDING.length)return LS.set('ir.pending',PENDING,true);LS.del('ir.pending');return true}
+// Adds a finished session. It is written to ir.pending straight away and leaves it only once IndexedDB confirms.
+function commitSession(rec){while(HIST.some(x=>x.id===rec.id))rec.id++;
+ HIST=[rec,...HIST].sort(byDate);PENDING.unshift(rec);let raw=null;try{raw=localStorage.getItem('ir.live')}catch(e){}
+ LS.del('ir.live');let held=savePending(); // the autosave copy takes space too, so it goes first
+ if(!held&&raw!=null){try{localStorage.setItem('ir.live',raw)}catch(e){}}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+ return flushPending().then(()=>{if(!held){try{if(localStorage.getItem('ir.live')===raw)LS.del('ir.live')}catch(e){}}})}
+async function flushPending(){const recs=PENDING.slice();if(!recs.length){saveFailed=false;return}
+ try{await DB.put(recs);PENDING=PENDING.filter(x=>!recs.includes(x));savePending();saveFailed=false;changed()}
+ catch(e){saveFailed=true;toast('Could not save to history. Export a backup now.')}
+ renderNotices()}
+async function loadHistory(){const rows=await DB.all();const ids=new Set(rows.map(x=>x.id));HIST=rows.concat(PENDING.filter(x=>!ids.has(x.id))).sort(byDate)}
+// One-time move of history saved by older versions. The old copy is removed only after every session is read back.
+async function moveOldHistory(){const raw=localStorage.getItem('ir.history');if(raw==null)return;let old;try{old=JSON.parse(raw)}catch(e){return}
+ if(!Array.isArray(old))return;old=old.filter(x=>x&&typeof x==='object');
+ const have=new Map((await DB.all()).map(x=>[x.id,x.date])),seen=new Set();
+ for(const x of old){if(typeof x.id!=='number'&&typeof x.id!=='string')x.id=new Date(x.date).getTime()||1;
+  while(seen.has(x.id)||(have.has(x.id)&&have.get(x.id)!==x.date))x.id=typeof x.id==='number'?x.id+1:x.id+'b';
+  seen.add(x.id);if(!x.act)x.act='run'}
+ await DB.put(old);const now=new Map((await DB.all()).map(x=>[x.id,JSON.stringify(x)]));
+ if(old.every(x=>now.get(x.id)===JSON.stringify(x)))LS.del('ir.history')}
+function deleteFailed(){toast('Could not delete. Try again.');loadHistory().then(refresh).catch(()=>{})}
+async function boot(){try{await DB.open();try{await moveOldHistory()}catch(e){}
+  await loadHistory();
+  if(localStorage.getItem('ir.history')!=null){const ids=new Set(HIST.map(x=>x.id));HIST=HIST.concat(LS.get('ir.history',[]).filter(x=>x&&!ids.has(x.id))).sort(byDate)}
+  await flushPending()}
+ catch(e){const old=LS.get('ir.history',[]);HIST=PENDING.concat(Array.isArray(old)?old:[]).sort(byDate);saveFailed=PENDING.length>0;toast('Your saved history could not be opened. Try reloading the app.')}
+ refresh()}
 function thawW(d){return Object.assign({},d.w,{track:d.track.map(a=>({lat:a[0],lon:a[1],t:a[2],d:a[3],alt:a[4],ph:a[5]}))})}
 // Turn the unfinished workout into a normal saved session, up to the last autosave
 function saveDraft(){const d=DRAFT;if(!d)return null;DRAFT=null;let rec;
@@ -864,8 +900,8 @@ function renderNotices(){const d=DRAFT;$('draftCard').classList.toggle('hide',!d
  if(d){const l=d.kind==='lift',x=l?d.lw:d.w;$('draftTitle').textContent='Unfinished '+(l?ACT.lift.name:act(x.act).name).toLowerCase();
   const when=new Date(x.start).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'});
   $('draftInfo').textContent=[when,fmtT(l?x.elapsed:x.moving),l?liftStats(x).sets+(liftStats(x).sets===1?' set done':' sets done'):x.dist>0?(x.dist/1000).toFixed(2)+' km':''].filter(Boolean).join(' · ')}
- const n=PENDING.length;$('fullCard').classList.toggle('hide',!n);
- if(n)$('fullInfo').textContent=(n===1?'1 session is':n+' sessions are')+' not in your history yet. Export a backup (it includes '+(n===1?'it':'them')+'), then delete some old sessions to make room.'}
+ const n=saveFailed?PENDING.length:0;$('fullCard').classList.toggle('hide',!n);
+ if(n)$('fullInfo').textContent=(n===1?'1 session is':n+' sessions are')+' waiting to be saved. Export a backup (it includes '+(n===1?'it':'them')+'), then free up space on this device and reopen the app.'}
 $('draftResume').onclick=resumeDraft;
 $('draftSave').onclick=()=>{const rec=saveDraft();if(rec){renderHistory();renderHome();showSummary(rec)}};
 $('draftDrop').onclick=()=>{const b=$('draftDrop');if(b.dataset.arm){delete b.dataset.arm;b.textContent='Discard';DRAFT=null;LS.del('ir.live');renderHome()}else{b.dataset.arm=1;b.textContent='Tap again';setTimeout(()=>{b.textContent='Discard';delete b.dataset.arm},3000)}};
@@ -1052,7 +1088,7 @@ function showSummary(r){viewing=r;show('summary');const A=act(r.act);const met=m
  else $('kmTable').innerHTML='<tr><td class="note">No kilometre splits (less than 1 km recorded or GPS off).</td></tr>'}
 const backToHist=()=>{viewing=null;show('history')};
 $('doneBtn').onclick=backToHist;$('doneBtn2').onclick=backToHist;
-$('delBtn').onclick=()=>{if(!viewing)return;if($('delBtn').dataset.arm){const h=LS.get('ir.history',[]).filter(x=>x.id!==viewing.id);PENDING=PENDING.filter(x=>x.id!==viewing.id);LS.set('ir.history',h);if(PENDING.length)retryPending();else LS.del('ir.pending');renderHistory();renderHome();delete $('delBtn').dataset.arm;$('delBtn').textContent='Delete this session';backToHist()}else{$('delBtn').dataset.arm=1;$('delBtn').textContent='Tap again to delete';setTimeout(()=>{$('delBtn').textContent='Delete this session';delete $('delBtn').dataset.arm},3000)}};
+$('delBtn').onclick=()=>{if(!viewing)return;if($('delBtn').dataset.arm){const id=viewing.id;HIST=HIST.filter(x=>x.id!==id);PENDING=PENDING.filter(x=>x.id!==id);savePending();DB.del(id).then(changed,deleteFailed);renderHistory();renderHome();delete $('delBtn').dataset.arm;$('delBtn').textContent='Delete this session';backToHist()}else{$('delBtn').dataset.arm=1;$('delBtn').textContent='Tap again to delete';setTimeout(()=>{$('delBtn').textContent='Delete this session';delete $('delBtn').dataset.arm},3000)}};
 function summaryText(r){const A=act(r.act);const met=metricOf(r.act);const km=r.dist/1000;const L_=[A.name+' · '+new Date(r.date).toLocaleDateString()];
  if(r.type==='strength'){L_.push(`Duration ${fmtT(r.moving)} · ${r.setsDone} sets · ${r.volume} kg volume`,'',...(r.exercises||[]).map(e=>e.name+': '+e.sets.filter(s=>s.done).map(s=>(s.kg||'bw')+'×'+s.reps).join(', ')))}
  else if(met==='swim'){L_.push(`Distance ${Math.round(r.dist)} m · Time ${fmtT(r.moving)} · ${r.laps} laps`)}
@@ -1107,7 +1143,7 @@ function histRow(r){const A=act(r.act);const km=r.dist/1000,d=new Date(r.date);c
  else if(met==='none'){main=fmtT(r.moving);sub=r.plan?`${r.plan.reps}× ${fmtT(r.plan.runSec)} / ${fmtT(r.plan.walkSec)}`:'Free '+A.name.toLowerCase();right=String(r.segs.filter(s=>s.kind==='run').length||'');rl=right?'rounds':''}
  else{main=`${km.toFixed(2)} km · ${fmtT(r.moving)}`;sub=r.type==='run'?'Free '+A.name.toLowerCase():`${r.plan.reps}× ${r.plan.mode==='time'?fmtT(r.plan.runSec):r.plan.runKm+' km'} / ${fmtT(r.plan.walkSec)}`;right=fmtM(km>0.05?(r.moving/60)/km:NaN,met);rl=met==='speed'?'km/h':'/km'}
  return `<button class="hist" data-id="${r.id}"><div class="ic">${A.icon}</div><div class="t"><b>${esc(main)}</b><span>${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})} · ${esc(sub)}</span></div><div class="r"><b class="num">${right}</b><span>${rl}</span></div></button>`}
-function renderHistory(){const h=LS.get('ir.history',[]);$('historyEmpty').classList.toggle('hide',h.length>0);$('clearHist').classList.toggle('hide',!h.length);
+function renderHistory(){const h=HIST;$('historyEmpty').classList.toggle('hide',h.length>0);$('clearHist').classList.toggle('hide',!h.length);
  const now=new Date();const d0=new Date(now);d0.setHours(0,0,0,0);const buckets=[],labels=[];let title,from;
  if(RANGE==='day'){for(let i=6;i>=0;i--){const s=new Date(d0);s.setDate(d0.getDate()-i);const e=new Date(s);e.setDate(s.getDate()+1);buckets.push([s,e]);labels.push(s.toLocaleDateString(undefined,{weekday:'narrow'}))}title='Distance by day · last 7 days';from=d0}
  else if(RANGE==='week'){const day=now.getDay()||7;const mon=new Date(d0);mon.setDate(d0.getDate()-day+1);for(let i=7;i>=0;i--){const s=new Date(mon);s.setDate(mon.getDate()-7*i);const e=new Date(s);e.setDate(s.getDate()+7);buckets.push([s,e]);labels.push(i===0?'now':'-'+i+'w')}title='Distance by week · last 8 weeks';from=mon}
@@ -1116,31 +1152,31 @@ function renderHistory(){const h=LS.get('ir.history',[]);$('historyEmpty').class
  $('totals').innerHTML=`<div class="stat"><b class="num">${tot.toFixed(1)}</b><span>km ${RANGE==='day'?'today':'this '+RANGE}</span></div><div class="stat"><b class="num">${fmtT(tm)}</b><span>time</span></div><div class="stat"><b class="num">${inR.length}</b><span>sessions</span></div>`;
  const vals=buckets.map(([s,e])=>h.filter(r=>{const t=new Date(r.date);return t>=s&&t<e}).reduce((x,r)=>x+(r.dist||0)/1000,0));const mx=Math.max(1,...vals);
  $('barsTitle').textContent=title;$('bars').innerHTML=vals.map((v,i)=>`<i class="${i===vals.length-1?'now':v>0?'on':''}" style="height:${Math.max(4,100*v/mx).toFixed(0)}%" title="${v.toFixed(1)} km"></i>`).join('');$('barLbl').innerHTML=labels.map(l=>`<span>${l}</span>`).join('');
- $('historyList').innerHTML=h.slice(0,60).map(histRow).join('')}
+ $('historyList').innerHTML=h.slice(0,shown).map(histRow).join('');const left=h.length-shown;$('moreHist').classList.toggle('hide',left<=0);$('moreHist').textContent='Show '+Math.min(60,left)+' more'}
+let shown=60;$('moreHist').onclick=()=>{shown+=60;renderHistory()};
 $('rangeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RANGE=b.dataset.r;$('rangeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderHistory()});
-$('historyList').addEventListener('click',e=>{const b=e.target.closest('.hist');if(!b)return;const r=LS.get('ir.history',[]).find(x=>x.id==b.dataset.id);if(r)showSummary(r)});
-$('clearHist').onclick=()=>{if($('clearHist').dataset.arm){LS.set('ir.history',[]);PENDING=[];LS.del('ir.pending');renderHistory();renderHome();$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm}else{$('clearHist').dataset.arm=1;$('clearHist').textContent='Tap again to clear all';setTimeout(()=>{$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm},3000)}};
+$('historyList').addEventListener('click',e=>{const b=e.target.closest('.hist');if(!b)return;const r=HIST.find(x=>x.id==b.dataset.id);if(r)showSummary(r)});
+$('clearHist').onclick=()=>{if($('clearHist').dataset.arm){HIST=[];PENDING=[];savePending();DB.clear().then(()=>{LS.del('ir.history');changed()},deleteFailed);renderHistory();renderHome();$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm}else{$('clearHist').dataset.arm=1;$('clearHist').textContent='Tap again to clear all';setTimeout(()=>{$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm},3000)}};
 
 // ---------- backup ----------
-$('expBtn').onclick=async()=>{const h=PENDING.concat(LS.get('ir.history',[]));const payload={app:'interval-run',version:2,exported:new Date().toISOString(),settings:S,profile:P,templates:TPL,runs:h};
+$('expBtn').onclick=async()=>{await READY;const h=HIST;const payload={app:'interval-run',version:2,exported:new Date().toISOString(),settings:S,profile:P,templates:TPL,runs:h};
  const name='run-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});const file=new File([blob],name,{type:'application/json'});
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Run tracker backup'});$('bkNote').textContent=`Exported ${h.length} session${h.length===1?'':'s'}.`;return}}catch(e){if(e&&e.name==='AbortError')return}
  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();$('bkNote').textContent=`Exported ${h.length} session${h.length===1?'':'s'} to ${name}.`};
 $('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';try{const data=JSON.parse(await f.text());const runs=Array.isArray(data)?data:data.runs;if(!Array.isArray(runs))throw new Error('bad');
- const cur=LS.get('ir.history',[]);const ids=new Set(cur.map(r=>r.id));let added=0;for(const r of runs){if(r&&r.id&&r.date&&!ids.has(r.id)){cur.push(r);ids.add(r.id);added++}}
- cur.sort((a,b)=>new Date(b.date)-new Date(a.date));if(!LS.set('ir.history',cur,true)){$('bkNote').textContent='Not enough storage to import this backup. Nothing was changed.';return}retryPending();
+ await READY;const ids=new Set(HIST.map(r=>r.id)),fresh=[];for(const r of runs){if(r&&(typeof r.id==='number'||typeof r.id==='string')&&r.id&&r.date&&!ids.has(r.id)){if(!r.act)r.act='run';fresh.push(r);ids.add(r.id)}}const added=fresh.length;
+ try{if(added)await DB.put(fresh)}catch(e){$('bkNote').textContent='The backup could not be saved on this device. Nothing was changed.';return}HIST=HIST.concat(fresh).sort(byDate);changed();
  let tAdded=0;if(data.templates){for(const a in data.templates){TPL[a]=TPL[a]||[];const have=new Set(TPL[a].map(t=>t.id));for(const t of data.templates[a]){if(t&&t.id&&!have.has(t.id)){TPL[a].push(t);tAdded++}}}saveTplList()}
  if(data.profile&&!P.name&&!P.photo){P=Object.assign(P,data.profile);LS.set('ir.profile',P)}
- renderHistory();renderHome();renderProfile();$('bkNote').textContent=`Imported ${added} new session${added===1?'':'s'} (${runs.length-added} already here)${tAdded?', '+tAdded+' templates':''}. Total: ${cur.length}.`}catch(err){$('bkNote').textContent='That file isn\'t a run-tracker backup.'}};
+ renderHistory();renderHome();renderProfile();$('bkNote').textContent=`Imported ${added} new session${added===1?'':'s'} (${runs.length-added} already here)${tAdded?', '+tAdded+' templates':''}. Total: ${HIST.length}.`}catch(err){$('bkNote').textContent='That file isn\'t a run-tracker backup.'}};
 
 // ---------- navigation ----------
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));const live=(W&&!W.done)||(LW&&!LW.done);const tabbed=['home','map','history'].includes(id)&&!live;$('tabs').classList.toggle('hide',!tabbed);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));window.scrollTo(0,0);
  if(id==='home')renderHome();if(id==='history')renderHistory();
  if(id==='map'){mapInit();mapButtons();mapRender();setTimeout(()=>{if(M.map){M.map.invalidateSize();if(M.me&&M.follow)M.map.panTo(M.me.getLatLng())}},60)}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show(b.dataset.t)});
-retryPending();renderProfile();renderHome();renderHistory();gpsLabel();
-// migrate: old records without act are runs
-(function(){const h=LS.get('ir.history',[]);let ch=false;for(const r of h){if(!r.act){r.act='run';ch=true}}if(ch)LS.set('ir.history',h)})();
+renderProfile();gpsLabel();
+const READY=boot();
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?.(d=>{if(d&&d.S){Object.assign(S,d.S);renderProfile();renderHome()}});
 </script>
