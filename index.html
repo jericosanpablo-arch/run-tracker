@@ -12,7 +12,8 @@
 <meta name="claude:search" content="A phone training app in the style of a modern fitness tracker: dark glass interface, orange accents, rounded cards. The Start tab greets you by name with your photo, shows a weekly progress ring, a grid of activities (run, walk, ride, hike, weight training, HIIT, swim, yoga, workout) and a featured workout. Each activity has a Record button for free logging plus editable workout templates. GPS activities show a live map, distance and pace or speed; interval templates give voice-coached work and rest phases; weight training has a set-by-set logger with kg, reps, rest timer and volume. Sessions end with a summary, splits, route map and a shareable Instagram card, and sit in a history with day, week and month stats and backup export. Also called a run tracker, workout logger, interval timer, lifting log.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Crect width=%22120%22 height=%22120%22 rx=%2228%22 fill=%22%2315161c%22/%3E%3Cg transform=%22translate(60 60) scale(.8) translate(-60 -60)%22%3E%3Cg fill=%22none%22 stroke=%22%23ee6a3b%22 stroke-width=%2211%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M60 14a46 46 0 0 1 39.8 69%22/%3E%3Cpath stroke=%22%23fff%22 d=%22M91.5 93.4a46 46 0 0 1-24.3 12%22/%3E%3Cpath d=%22M52.8 105.4A46 46 0 0 1 48.5 15.5%22/%3E%3C/g%3E%3Cpath fill=%22%23fff%22 d=%22M50 42.5v35a3 3 0 0 0 4.6 2.5l27-17.5a3 3 0 0 0 0-5L54.6 40A3 3 0 0 0 50 42.5z%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<!-- map styles load without holding up the first paint -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" media="print" onload="this.media='all'">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 :root{color-scheme:dark;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
@@ -917,7 +918,8 @@ const ROUTE={run:'#22c55e',walk:'#3b82f6',warm:'#f59e0b',cool:'#f59e0b',free:'#f
 function routeLine(map,pts,color){const o={lineCap:'round',lineJoin:'round',interactive:false};if(!map.getPane('casing')){map.createPane('casing').style.zIndex=390}
  const under=L.polyline(pts,{...o,color:'#fff',weight:9,opacity:.95,pane:'casing'}).addTo(map),top=L.polyline(pts,{...o,color,weight:5.5,opacity:1}).addTo(map);
  return{getLatLngs:()=>top.getLatLngs(),addLatLng(p){under.addLatLng(p);top.addLatLng(p)},remove(){under.remove();top.remove()}}}
-function mapInit(){if(M.map||!window.L)return;try{M.map=L.map('livemap',{zoomControl:false,attributionControl:true});addBase(M.map);M.map.setView([14.6,121.0],12);
+function mapInit(){if(M.map)return;if(!window.L){window.addEventListener('load',()=>{if($('map').classList.contains('on'))show('map')},{once:true});return} // opened before the map code arrived
+ try{M.map=L.map('livemap',{zoomControl:false,attributionControl:true});addBase(M.map);M.map.setView([14.6,121.0],12);
  M.map.on('dragstart',()=>{M.follow=false;$('mFollow').classList.remove('on')});M.ready=true;
  if(W&&W.track.length)W.track.forEach(p=>mapAddPoint(p.lat,p.lon,p.ph));if(G.last)mapSetPos(G.last.lat,G.last.lon,G.last.acc||20)}catch(e){}}
 // Keep the dot in the middle of the part of the map that the card does not cover
