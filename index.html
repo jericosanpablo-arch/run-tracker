@@ -363,18 +363,22 @@ input[type=number]{width:88px;text-align:center}
 .mapPhase span{display:inline-block;padding:9px 18px;border-radius:999px;font-weight:800;letter-spacing:.08em;font-size:14px;background:var(--card);box-shadow:var(--sh);animation:pop .4s}
 .mapPhase.run span{background:#178640;color:#fff}.mapPhase.walk span{background:#2563eb;color:#fff}.mapPhase.warm span,.mapPhase.cool span{background:#b45309;color:#fff}
 .mapNote{position:absolute;left:0;right:0;top:40%;text-align:center;color:var(--muted);font-size:13px;padding:0 30px;z-index:400;pointer-events:none}
-.mapCard{position:absolute;left:10px;right:10px;bottom:calc(var(--tab) + var(--sab) + 10px);z-index:500;background:var(--float);border-radius:28px;padding:6px 18px 14px;box-shadow:var(--sh);transition:bottom .25s ease}
+.mapCard{position:absolute;left:10px;right:10px;bottom:calc(var(--tab) + var(--sab) + 10px);z-index:500;background:var(--float);border-radius:28px;padding:6px 18px 14px;box-shadow:var(--sh);overflow:hidden;touch-action:none;cursor:grab;transition:bottom .25s ease,height .38s cubic-bezier(.16,1,.3,1)}
+.mapCard.drag{transition:none;cursor:grabbing}.mapCard.drag #mcFull,.mapCard.drag #mcMini{transition:none}
+#mcFull,#mcMini{transition:opacity .25s ease}
+#mcMini{position:absolute;left:18px;right:18px;top:20px;margin:0;opacity:0;pointer-events:none}
+#mcMini .v{font-size:25px}
 .mapCard.noTabs{bottom:calc(var(--sab) + 10px)}
-.mapHandle{display:block;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:4px auto 8px}
+.mapHandle{position:relative;display:block;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:4px auto 8px}
 .mcBig{text-align:center}
 .mcBig .v{font-size:min(20vw,84px);font-weight:800;line-height:1;letter-spacing:-.04em}
 .mcRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;text-align:center}
 .mcRow .v{font-size:26px;font-weight:800;line-height:1.1}
 .mcRow.alert .pc .v{color:var(--bad)}
 .mcSmall{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--muted);margin-top:8px;font-weight:600}
-.mapCard.collapsed .mcBig,.mapCard.collapsed .mcSmall{display:none}
-.mapCard.collapsed .mcRow{margin-top:0}
-.mapCard.collapsed .mcRow .v{font-size:22px}
+.mapHandle::after{content:"";position:absolute;inset:-14px -40px}
+.mapBottom .round.pulse::before{animation-name:pulseSm}
+@keyframes pulseSm{0%{transform:scale(.95);opacity:.9}100%{transform:scale(1.2);opacity:0}}
 .mapBottom{display:flex;justify-content:center;gap:16px;padding:12px 0 0}
 </style>
 <section id="map" class="screen">
@@ -386,7 +390,8 @@ input[type=number]{width:88px;text-align:center}
   </div>
   <div class="mapPhase hide" id="mPhase"><span id="mPhaseTxt">RUN</span></div>
   <div class="mapCard" id="mapCard">
-    <button class="mapHandle" id="mapToggle" aria-label="Collapse stats"></button>
+    <div class="mapHandle" id="mapHandle" role="slider" tabindex="0" aria-label="Stats card size" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1" aria-valuetext="Open"></div>
+    <div id="mcFull">
     <div class="mcBig"><div class="lbl">Time</div><div class="v num" id="mTime">0:00</div></div>
     <div class="mcRow" id="mcRow">
       <div><div class="lbl">Distance km</div><div class="v num" id="mDist">0.00</div></div>
@@ -398,6 +403,12 @@ input[type=number]{width:88px;text-align:center}
       <button class="round pulse" id="mStart">START</button>
       <button class="round sm red hide" id="mStop">FINISH</button>
       <button class="round sm grey hide" id="mPause">PAUSE</button>
+    </div>
+    </div>
+    <div class="mcRow" id="mcMini" aria-hidden="true">
+      <div><div class="v num" id="nTime">0:00</div><div class="lbl">Time</div></div>
+      <div><div class="v num" id="nDist">0.00</div><div class="lbl">Distance km</div></div>
+      <div class="pc"><div class="v num" id="nPace">–:––</div><div class="lbl" id="nPaceLbl">Pace</div></div>
     </div>
   </div>
 </section>
@@ -867,7 +878,10 @@ function mapAddPoint(lat,lon,kind){if(!M.ready)return;const col=kind==='run'?'#2
  if(!M.lines.length||M.lastKind!==kind){const prev=M.lines.length?M.lines[M.lines.length-1].getLatLngs().slice(-1):[];M.lines.push(L.polyline(prev.concat([[lat,lon]]),{color:col,weight:5,opacity:.9}).addTo(M.map));M.lastKind=kind}
  else M.lines[M.lines.length-1].addLatLng([lat,lon])}
 function mapReset(){if(!M.ready)return;M.lines.forEach(l=>l.remove());M.lines=[];M.lastKind=null;M.follow=true;$('mFollow').classList.add('on')}
-function mapRender(){const card=$('mapCard');if(!W){$('mTime').textContent='0:00';$('mDist').textContent='0.00';$('mPace').textContent='–:––';$('mAvg').textContent='–:––';$('mElev').textContent='↑ 0 m';$('mLast').textContent='Last km –:––';$('mPhase').classList.add('hide');$('mSeg').classList.add('hide');$('mcRow').classList.remove('alert');return}
+function mapRender(){mapStats();
+ for(const [a,b] of [['nTime','mTime'],['nDist','mDist'],['nPace','mPace'],['nPaceLbl','mPaceLbl']])$(a).textContent=$(b).textContent;
+ $('mcMini').classList.toggle('alert',$('mcRow').classList.contains('alert'));$('nTime').style.opacity=W&&W.paused?.5:1}
+function mapStats(){if(!W){$('mTime').textContent='0:00';$('mDist').textContent='0.00';$('mPace').textContent='–:––';$('mAvg').textContent='–:––';$('mElev').textContent='↑ 0 m';$('mLast').textContent='Last km –:––';$('mPhase').classList.add('hide');$('mSeg').classList.add('hide');$('mcRow').classList.remove('alert');return}
  const met=metricOf(W.act);$('mPaceLbl').textContent=met==='speed'?'km/h':'Pace';$('mAvgLbl').textContent=met==='speed'?'Avg km/h':'Avg pace';
  const p=curPace();const avg=W.dist>50?(W.moving/60)/(W.dist/1000):NaN;
  $('mTime').textContent=fmtT(W.moving);$('mDist').textContent=(W.dist/1000).toFixed(2);$('mPace').textContent=fmtM(p,met);$('mAvg').textContent=fmtM(avg,met);$('mElev').textContent='↑ '+Math.round(G.elev)+' m';$('mLast').textContent='Last km '+(W.lastKm?fmtT(W.lastKm):'–:––');
@@ -882,7 +896,27 @@ $('mPause').onclick=()=>togglePause();
 $('mStop').onclick=()=>armStop($('mStop'),'SURE?');
 $('mBack').onclick=()=>show(W&&!W.free?'work':'record');
 $('wMap').onclick=()=>show('map');
-$('mapToggle').onclick=()=>$('mapCard').classList.toggle('collapsed');
+// ---------- stats card: swipe to resize, settles open or minimised. A tap never changes it ----------
+const SHEET={min:84,open:true,id:null,moved:false,timer:0};
+(function(){const card=$('mapCard'),full=$('mcFull'),mini=$('mcMini');let y0=0,h0=0,max=0,pts=[];
+ const natural=()=>{const h=card.style.height;card.style.height='auto';const n=card.offsetHeight;card.style.height=h;return n};
+ const paint=h=>{const p=Math.max(0,Math.min(1,(h-SHEET.min)/(max-SHEET.min)));card.style.height=h+'px';full.style.opacity=Math.max(0,Math.min(1,(p-.25)/.45));mini.style.opacity=Math.max(0,1-p*4)};
+ SHEET.settle=open=>{const from=card.offsetHeight;card.classList.add('drag');max=natural();card.style.height=from+'px';void card.offsetHeight;card.classList.remove('drag');
+  SHEET.open=open;full.inert=!open;mini.setAttribute('aria-hidden',open);const k=$('mapHandle');k.setAttribute('aria-valuenow',open?1:0);k.setAttribute('aria-valuetext',open?'Open':'Minimised');
+  paint(open?max:SHEET.min);clearTimeout(SHEET.timer);
+  // once open, go back to automatic height so the card fits whatever the workout adds to it
+  SHEET.timer=setTimeout(()=>{if(SHEET.open&&SHEET.id==null)card.style.height='auto';if(M.ready&&M.me&&M.follow)mapCenter({animate:true,duration:.4})},400)};
+ card.addEventListener('pointerdown',e=>{if(SHEET.id!=null||e.button)return;SHEET.id=e.pointerId;SHEET.moved=false;y0=e.clientY;pts=[[e.timeStamp,y0]]});
+ window.addEventListener('pointermove',e=>{if(e.pointerId!==SHEET.id)return;
+  if(!SHEET.moved){if(Math.abs(e.clientY-y0)<7)return;SHEET.moved=true;y0=e.clientY;h0=card.getBoundingClientRect().height;clearTimeout(SHEET.timer);card.classList.add('drag');max=natural();try{card.setPointerCapture(e.pointerId)}catch(x){}}
+  pts.push([e.timeStamp,e.clientY]);while(pts.length>2&&e.timeStamp-pts[0][0]>90)pts.shift();
+  let h=h0+y0-e.clientY;if(h>max)h=max+(h-max)*.18;if(h<SHEET.min)h=SHEET.min-(SHEET.min-h)*.18;paint(h)});
+ const up=e=>{if(e.pointerId!==SHEET.id)return;SHEET.id=null;if(!SHEET.moved)return;
+  const a=pts[0],b=pts[pts.length-1],still=e.timeStamp-b[0]>90,v=still?0:(a[1]-b[1])/Math.max(1,b[0]-a[0]); // px per ms, up is positive
+  SHEET.settle(Math.abs(v)>.35?v>0:(card.getBoundingClientRect().height-SHEET.min)/(max-SHEET.min)>(SHEET.open?.65:.35))};
+ window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+ card.addEventListener('click',e=>{if(SHEET.moved){SHEET.moved=false;e.stopPropagation();e.preventDefault()}},true); // a swipe that began on a button must not press it
+ $('mapHandle').addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();SHEET.settle(e.key==='ArrowUp')}})})();
 $('rMapBtn').onclick=()=>show('map');
 </script>
 
