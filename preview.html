@@ -6,15 +6,15 @@
 <!-- Development helper: shows index.html inside a phone frame. The app does not use this file. -->
 <style>
 *{box-sizing:border-box}
-body{margin:0;height:100vh;overflow:hidden;background:#d9dce3;font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#17181f}
+body{margin:0;height:100vh;overflow:hidden;background:#33353d;font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#17181f}
 .bar{position:fixed;top:10px;left:0;right:0;display:flex;gap:8px;justify-content:center;z-index:2}
 .bar select,.bar button{font:inherit;color:inherit;height:32px;padding:0 12px;border:0;border-radius:8px;background:#fff}
 .stage{position:absolute;inset:52px 0 12px;display:flex;align-items:center;justify-content:center}
 .phone{flex:none;border-radius:66px;padding:12px;background:#1b1c20;box-shadow:0 0 0 2px #55585f,0 24px 50px rgba(20,20,40,.3)}
-.screen{position:relative;width:100%;height:100%;border-radius:54px;overflow:hidden;background:#f2f3f6;display:flex;flex-direction:column}
-.status{flex:none;height:54px;padding:6px 32px 0;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:16px}
-.island{position:absolute;top:11px;left:50%;width:122px;height:35px;margin-left:-61px;border-radius:20px;background:#000}
-iframe{flex:1;width:100%;border:0}
+.screen{position:relative;width:100%;height:100%;border-radius:54px;overflow:hidden;background:#0d0e13}
+.status{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;color:#fff;height:54px;padding:6px 32px 0;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:16px}
+.island{position:absolute;z-index:1;pointer-events:none;top:11px;left:50%;width:122px;height:35px;margin-left:-61px;border-radius:20px;background:#000}
+iframe{display:block;width:100%;height:100%;border:0}
 </style>
 <div class="bar">
   <select id="size" aria-label="Phone size"><option value="393x852">iPhone 393 × 852</option><option value="440x956">Pro Max 440 × 956</option><option value="375x812">Small 375 × 812</option></select>
@@ -30,6 +30,9 @@ function fit(){const [w,h]=$('size').value.split('x').map(Number),p=$('phone'),W
  p.style.width=W+'px';p.style.height=H+'px';p.style.transform='scale('+Math.min(1,s.clientWidth/(W+16),s.clientHeight/(H+8))+')'}
 function clock(){const d=new Date();$('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}
 $('size').onchange=fit;window.onresize=fit;$('reload').onclick=()=>$('app').contentWindow.location.reload();
+// imitate the iPhone safe areas (status bar and home indicator)
+function insets(){const r=$('app').contentDocument.documentElement.style;r.setProperty('--sat','54px');r.setProperty('--sab','22px')}
+$('app').onload=insets;if($('app').contentDocument.readyState==='complete')insets();
 fit();clock();setInterval(clock,10000);
 </script>
 </html>
