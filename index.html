@@ -106,12 +106,26 @@ input[type=number]{width:88px;text-align:center}
 .recent .t{flex:1;min-width:0}
 .recent b{display:block;font-size:15px}.recent span{font-size:12px;color:var(--muted)}
 .recent .r{text-align:right}
+.notice{margin-bottom:14px}
+.notice>b{display:block;font-size:17px;margin-bottom:4px}
+.notice .ss{margin-top:12px;gap:8px}
+.notice .btn{padding:12px 8px;font-size:14px;box-shadow:none}
+.notice .btn.ghost{background:var(--bg)}
 </style>
 <section id="home" class="screen on">
   <div class="hello">
     <div class="avatar" id="homeAvatar">J</div>
     <div class="t"><small>Hello</small><b id="homeName">there</b></div>
     <button class="icbtn" id="homeProfile" aria-label="Profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></button>
+  </div>
+
+  <div class="card notice hide" id="draftCard">
+    <b id="draftTitle"></b><div class="plan" id="draftInfo"></div>
+    <div class="ss"><button class="btn" id="draftResume">Resume</button><button class="btn ghost" id="draftSave">Save</button><button class="btn danger" id="draftDrop">Discard</button></div>
+  </div>
+  <div class="card notice hide" id="fullCard">
+    <b>Storage is full</b><div class="plan" id="fullInfo"></div>
+    <div class="ss"><button class="btn" id="fullGo">Go to backup</button></div>
   </div>
 
   <div class="card prog">
@@ -579,7 +593,10 @@ svg.route{width:100%;height:200px;display:block;background:#f2f3f6;border-radius
 <script>
 // ---------- helpers & storage ----------
 const $=id=>document.getElementById(id);
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+ // returns false when the write failed (usually: storage full)
+ set(k,v,quiet){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){if(!quiet)setTimeout(()=>toast('Storage is full. That change was not saved.'),0);return false}},
+ del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtT=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 const fmtPace=p=>(!isFinite(p)||p<=0||p>40)?'–:––':fmtT(p*60);
@@ -664,7 +681,7 @@ $('weightKg').oninput=()=>{const v=parseFloat($('weightKg').value);if(v>=30&&v<=
 document.querySelectorAll('.stepper button[data-k]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k,d=+b.dataset.d;let v=(S[k]||0)+d;v=Math.min(LIM[k][1],Math.max(LIM[k][0],v));S[k]=k==='runKm'?Math.round(v*100)/100:v;if(['runSec','runKm','walkSec','reps','warmSec','coolSec'].includes(k))EDIT.dirty=true;saveS();renderSetup();renderActOpts();renderProfile()}));
 
 // ---------- home ----------
-function renderHome(){$('acts').innerHTML=ACT_ORDER.map((a,i)=>`<button class="act" data-act="${a}" style="animation-delay:${i*45}ms"><div class="ic">${ACT[a].icon}</div><b>${ACT[a].name}</b></button>`).join('');
+function renderHome(){renderNotices();$('acts').innerHTML=ACT_ORDER.map((a,i)=>`<button class="act" data-act="${a}" style="animation-delay:${i*45}ms"><div class="ic">${ACT[a].icon}</div><b>${ACT[a].name}</b></button>`).join('');
  const h=LS.get('ir.history',[]);const now=new Date();const day=now.getDay()||7;const mon=new Date(now);mon.setHours(0,0,0,0);mon.setDate(now.getDate()-day+1);
  const wk=h.filter(r=>new Date(r.date)>=mon);const km=wk.reduce((x,r)=>x+(r.dist||0),0)/1000,tm=wk.reduce((x,r)=>x+(r.moving||0),0);const n=wk.length,g=S.goal||4;const pct=Math.min(1,n/g);
  $('wkTitle').textContent=`${n} of ${g} sessions`;$('wkKm').textContent=km.toFixed(1)+' km';$('wkTime').textContent=fmtT(tm);$('wkDays').textContent=new Set(wk.map(r=>r.date.slice(0,10))).size+' active days';
@@ -797,6 +814,62 @@ $('rMapBtn').onclick=()=>show('map');
 <script>
 // ---------- session engine (gps / interval / timer) ----------
 let W=null,tick=null,viewing=null;
+
+// ---------- autosave & safe history ----------
+// ir.live = the workout in progress; ir.pending = finished sessions that did not fit in history
+const LIVE_EVERY=5000;
+let DRAFT=LS.get('ir.live',null),PENDING=LS.get('ir.pending',[]),lastLive=0,liveWarned=false;
+if(!Array.isArray(PENDING))PENDING=[];
+if(!DRAFT||DRAFT.v!==1||!(DRAFT.kind==='lift'?DRAFT.lw&&Array.isArray(DRAFT.lw.ex):DRAFT.w&&DRAFT.w.seg&&Array.isArray(DRAFT.track)&&ACT[DRAFT.w.act]))DRAFT=null;
+function saveLive(){let d;const at=Date.now();
+ if(W&&!W.done&&W.seg){const {track,...w}=W;d={v:1,kind:'gps',at,w,elev:G.elev,track:track.map(p=>[+p.lat.toFixed(6),+p.lon.toFixed(6),p.t,+p.d.toFixed(1),p.alt==null?null:+p.alt.toFixed(1),p.ph])}}
+ else if(LW&&!LW.done)d={v:1,kind:'lift',at,lw:LW};
+ else return;
+ lastLive=at;
+ if(!LS.set('ir.live',d,true)&&!liveWarned){liveWarned=true;toast('Storage is full. Autosave is off for this workout.')}}
+function autosave(){if(Date.now()-lastLive>=LIVE_EVERY)saveLive()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveLive()});
+window.addEventListener('pagehide',saveLive);
+// Adds a finished session to history. Never drops older ones; if it does not fit it is parked in ir.pending.
+function commitSession(rec){
+ const next=[rec,...LS.get('ir.history',[])].sort((a,b)=>new Date(b.date)-new Date(a.date));
+ if(LS.set('ir.history',next,true)){LS.del('ir.live');return true}
+ let raw=null;try{raw=localStorage.getItem('ir.live')}catch(e){}
+ LS.del('ir.live'); // the autosave copy takes space too, so retry without it
+ if(LS.set('ir.history',next,true))return true;
+ PENDING.unshift(rec);
+ if(!LS.set('ir.pending',PENDING,true)&&raw!=null){try{localStorage.setItem('ir.live',raw)}catch(e){}}
+ toast('Storage is full. Export a backup now.');return false}
+function retryPending(){if(!PENDING.length)return;const h=LS.get('ir.history',[]);const ids=new Set(h.map(r=>r.id));
+ const next=h.concat(PENDING.filter(r=>!ids.has(r.id))).sort((a,b)=>new Date(b.date)-new Date(a.date));
+ LS.del('ir.pending');
+ if(LS.set('ir.history',next,true))PENDING=[];else LS.set('ir.pending',PENDING,true)}
+function thawW(d){return Object.assign({},d.w,{track:d.track.map(a=>({lat:a[0],lon:a[1],t:a[2],d:a[3],alt:a[4],ph:a[5]}))})}
+// Turn the unfinished workout into a normal saved session, up to the last autosave
+function saveDraft(){const d=DRAFT;if(!d)return null;DRAFT=null;let rec;
+ if(d.kind==='lift')rec=buildLiftRecord(d.lw);
+ else{const w=thawW(d);w.results.push(w.seg);G.elev=d.elev||0;rec=buildRecord(w)}
+ commitSession(rec);return rec}
+function resumeDraft(){const d=DRAFT;if(!d)return;DRAFT=null;const now=Date.now(),gap=Math.max(0,now-d.at);stopArmed=0;liveWarned=false;unlockAudio();keepAwake();
+ if(d.kind==='lift'){LW=d.lw;LW.lastTick=now;if(LW.rest&&LW.rest.end<=now)LW.rest=null;CUR='lift';openLift();saveLive();return}
+ const w=thawW(d);
+ // shift old timestamps so the time away does not show up as a slow patch in the pace chart
+ w.track.forEach(p=>{p.t+=gap});w.gap=(w.gap||0)+gap;w.lastTick=now;w.paused=false;w.slowSince=null;
+ CUR=w.act;if(w.free)openRecord(w.act);if(w.useGps)startGPS();else stopGPS();
+ G.dist=w.dist;G.elev=d.elev||0;G.lastAlt=null;G.recent=[];G.last=null;
+ mapReset();W=w;W.track.forEach(p=>mapAddPoint(p.lat,p.lon,p.ph));mapButtons();
+ openLive();if(!W.free)showSeg();render();say('Resumed');tick=setInterval(loop,250);saveLive()}
+function renderNotices(){const d=DRAFT;$('draftCard').classList.toggle('hide',!d);
+ if(d){const l=d.kind==='lift',x=l?d.lw:d.w;$('draftTitle').textContent='Unfinished '+(l?ACT.lift.name:act(x.act).name).toLowerCase();
+  const when=new Date(x.start).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'});
+  $('draftInfo').textContent=[when,fmtT(l?x.elapsed:x.moving),l?liftStats(x).sets+(liftStats(x).sets===1?' set done':' sets done'):x.dist>0?(x.dist/1000).toFixed(2)+' km':''].filter(Boolean).join(' · ')}
+ const n=PENDING.length;$('fullCard').classList.toggle('hide',!n);
+ if(n)$('fullInfo').textContent=(n===1?'1 session is':n+' sessions are')+' not in your history yet. Export a backup (it includes '+(n===1?'it':'them')+'), then delete some old sessions to make room.'}
+$('draftResume').onclick=resumeDraft;
+$('draftSave').onclick=()=>{const rec=saveDraft();if(rec){renderHistory();renderHome();showSummary(rec)}};
+$('draftDrop').onclick=()=>{const b=$('draftDrop');if(b.dataset.arm){delete b.dataset.arm;b.textContent='Discard';DRAFT=null;LS.del('ir.live');renderHome()}else{b.dataset.arm=1;b.textContent='Tap again';setTimeout(()=>{b.textContent='Discard';delete b.dataset.arm},3000)}};
+$('fullGo').onclick=()=>{show('history');$('expBtn').scrollIntoView({block:'center'})};
+
 function buildSegments(){const A=act(CUR),ph=A.ph||['Work','Rest'];const segs=[];if(S.warmSec>0)segs.push({kind:'warm',label:'Warm-up',sec:S.warmSec});
  for(let i=1;i<=S.reps;i++){segs.push(S.mode==='time'?{kind:'run',label:ph[0],sec:S.runSec,rep:i}:{kind:'run',label:ph[0],km:S.runKm,rep:i});if(i<S.reps&&S.walkSec>0)segs.push({kind:'walk',label:ph[1],sec:S.walkSec,rep:i})}
  if(S.coolSec>0)segs.push({kind:'cool',label:'Cool-down',sec:S.coolSec});return segs}
@@ -808,31 +881,36 @@ function openRecord(a){CUR=a;const A=act(a);W=null;$('rTitle').textContent=A.nam
  $('rModeTxt').textContent=A.kind==='gps'?(S.gps?'Free '+A.name.toLowerCase()+' · GPS on'+(S.voice?' · voice splits every km':''):'GPS is off in Profile — time only'):'Free '+A.name.toLowerCase()+' · timer';
  if(A.kind==='gps'&&S.gps)startGPS();show('record')}
 $('recBack').onclick=()=>{if(!W)stopGPS();openActivity(CUR)};
-function begin(free,a){const A=act(a);CUR=a;stopArmed=0;unlockAudio();keepAwake();const useGps=A.kind==='gps'&&S.gps;
+function begin(free,a){saveDraft();const A=act(a);CUR=a;stopArmed=0;liveWarned=false;unlockAudio();keepAwake();const useGps=A.kind==='gps'&&S.gps;
  if(useGps){startGPS();S.lastGps=a;saveS()}else stopGPS();
+ if(free&&!$('record').classList.contains('on'))openRecord(a); // clears W, so it must run first
  G.dist=0;G.elev=0;G.lastAlt=null;G.recent=[];G.last=null;
  W={act:a,free,useGps,segs:free?[{kind:'run',label:A.name,open:true}]:buildSegments(),i:-1,seg:null,start:Date.now(),elapsed:0,moving:0,paused:false,done:false,dist:0,track:[],results:[],kmMarks:[],laps:0,lapTimes:[],lastLapMv:0,lastTick:Date.now(),slowSince:null,lastSlowWarn:0,halfSaid:false,cd:{}};
  mapReset();mapButtons();
- if(free){if(!$('record').classList.contains('on'))openRecord(a);$('rIdle').classList.add('hide');$('rLive').classList.remove('hide');say(A.name+' started');beep(1046,.18,0);beep(1318,.25,.2);W.i=0;W.seg={kind:'run',label:A.name,open:true,elapsed:0,dist:0,startT:Date.now()};show('record')}
- else{$('work').querySelectorAll('.gpsOnly').forEach(el=>el.classList.toggle('hide',!useGps));$('wMap').classList.toggle('hide',!useGps);$('gpsPillW').classList.toggle('hide',!useGps);const met=metricOf(a);$('sPaceLbl').textContent=met==='speed'?'km/h':'pace /km';$('sAvgLbl').textContent=met==='speed'?'avg km/h':'avg pace';show('work');nextSeg()}
- tick=setInterval(loop,250)}
+ if(free){say(A.name+' started');beep(1046,.18,0);beep(1318,.25,.2);W.i=0;W.seg={kind:'run',label:A.name,open:true,elapsed:0,dist:0,startT:Date.now()}}
+ openLive();if(!free)nextSeg();
+ saveLive();tick=setInterval(loop,250)}
+function openLive(){const useGps=W.useGps,a=W.act;
+ if(W.free){$('rIdle').classList.add('hide');$('rLive').classList.remove('hide');show('record')}
+ else{$('work').querySelectorAll('.gpsOnly').forEach(el=>el.classList.toggle('hide',!useGps));$('wMap').classList.toggle('hide',!useGps);$('gpsPillW').classList.toggle('hide',!useGps);const met=metricOf(a);$('sPaceLbl').textContent=met==='speed'?'km/h':'pace /km';$('sAvgLbl').textContent=met==='speed'?'avg km/h':'avg pace';show('work')}}
 function startWorkout(){const A=act(CUR);if(S.mode==='dist'&&!(A.kind==='gps'&&S.gps)){toast('Distance mode needs GPS on (Profile).');return}begin(false,CUR)}
 $('rStart').onclick=()=>begin(true,CUR);
-$('rLap').onclick=()=>{if(!W||W.paused)return;W.laps++;const t=W.moving-W.lastLapMv;W.lastLapMv=W.moving;W.lapTimes.push(t);W.dist=W.laps*S.poolLen;beep(880,.12);if(W.laps%4===0)say(`${W.laps} laps`);render()};
+$('rLap').onclick=()=>{if(!W||W.paused)return;W.laps++;const t=W.moving-W.lastLapMv;W.lastLapMv=W.moving;W.lapTimes.push(t);W.dist=W.laps*S.poolLen;beep(880,.12);if(W.laps%4===0)say(`${W.laps} laps`);render();saveLive()};
+function showSeg(){const s=W.segs[W.i];const ph=$('phase');ph.className='phase '+s.kind;void ph.offsetWidth;ph.classList.add('pop');const nxt=W.segs[W.i+1];
+ $('phNext').textContent=nxt?('Next: '+nxt.label+(nxt.sec?' '+fmtT(nxt.sec):nxt.km?' '+nxt.km.toFixed(2)+' km':'')):'Last segment';
+ $('sRep').textContent=(s.rep||0)+'/'+W.segs.filter(x=>x.kind==='run').length;}
 function nextSeg(){
  if(W.seg){W.seg.endT=Date.now();W.results.push(W.seg)}
  W.i++;W.halfSaid=false;W.cd={};W.slowSince=null;
  if(W.i>=W.segs.length){finish();return}
  const s=W.segs[W.i];W.seg={kind:s.kind,label:s.label,rep:s.rep,targetSec:s.sec,targetKm:s.km,elapsed:0,dist:0,startT:Date.now()};
- const ph=$('phase');ph.className='phase '+s.kind;void ph.offsetWidth;ph.classList.add('pop');const nxt=W.segs[W.i+1];
- $('phNext').textContent=nxt?('Next: '+nxt.label+(nxt.sec?' '+fmtT(nxt.sec):nxt.km?' '+nxt.km.toFixed(2)+' km':'')):'Last segment';
- $('sRep').textContent=(s.rep||0)+'/'+W.segs.filter(x=>x.kind==='run').length;
+ showSeg();
  vib(s.kind==='run'?[200,100,200]:[300]);
  if(s.kind==='run'){beep(1046,.18,0);beep(1318,.25,.2);say(s.km?`${s.label} ${s.km} kilometres`:s.label)}
  else if(s.kind==='walk'){beep(660,.3,0);say(s.label+'. Recover.')}
  else if(s.kind==='warm'){beep(660,.2);say('Warm up.')}
  else{beep(660,.2);say('Cool down.')}
- render()}
+ render();saveLive()}
 function loop(){if(!W||W.done)return;const now=Date.now();const dt=(now-W.lastTick)/1000;W.lastTick=now;if(W.paused){render();return}
  W.elapsed+=dt;W.moving+=dt;W.seg.elapsed+=dt;const s=W.seg;
  if(!s.open){
@@ -844,7 +922,7 @@ function loop(){if(!W||W.done)return;const now=Date.now();const dt=(now-W.lastTi
    if(remKm<=0.1&&!W.cd.h){W.cd.h=1;say('100 metres to go')}}}
  if(s.kind==='run'&&W.useGps&&act(W.act).alert&&G.status==='on'){const p=curPace();
   if(isFinite(p)&&p>S.paceCap+0.15){W.slowSince=W.slowSince||now;if(now-W.slowSince>12000&&now-W.lastSlowWarn>30000){W.lastSlowWarn=now;beep(440,.3);say('Pick it up')}}else W.slowSince=null}
- render()}
+ render();autosave()}
 function checkKm(){const km=Math.floor(W.dist/1000);if(km>W.kmMarks.length){const prevMv=W.kmMarks.length?W.kmMarks[W.kmMarks.length-1].mv:0;const mv=W.moving;W.kmMarks.push({km,t:Date.now(),mv});const split=mv-prevMv;W.lastKm=split;say(`${km} kilometre${km>1?'s':''}. ${fmtT(split).replace(':',' ')}`)}}
 function render(){if(!W||!W.seg)return;const s=W.seg;const met=metricOf(W.act);const p=curPace();const avgPace=W.dist>50?(W.moving/60)/(W.dist/1000):NaN;mapRender();
  if(W.free){$('rTime').textContent=fmtT(W.moving);
@@ -858,7 +936,7 @@ function render(){if(!W||!W.seg)return;const s=W.seg;const met=metricOf(W.act);c
  $('sDist').textContent=(W.dist/1000).toFixed(2);$('sTime').textContent=fmtT(W.elapsed);$('sSegDist').textContent=(s.dist/1000).toFixed(2);
  $('sPace').textContent=fmtM(p,met);$('sPaceBox').classList.toggle('alert',s.kind==='run'&&act(W.act).alert&&isFinite(p)&&p>S.paceCap);
  $('sAvg').textContent=fmtM(avgPace,met);$('pauseBtn').textContent=W.paused?'Resume':'Pause';$('phase').style.opacity=W.paused?.6:1}
-function togglePause(){if(!W)return;W.paused=!W.paused;if(W.paused){say('Paused');G.recent=[];G.last=null}else{say('Go');keepAwake();G.last=null}render()}
+function togglePause(){if(!W)return;W.paused=!W.paused;if(W.paused){say('Paused');G.recent=[];G.last=null}else{say('Go');keepAwake();G.last=null}render();saveLive()}
 $('pauseBtn').onclick=togglePause;$('rPause').onclick=togglePause;
 $('skipBtn').onclick=()=>{if(W&&!W.done)nextSeg()};
 let stopArmed=0;
@@ -868,40 +946,41 @@ $('rStop').onclick=()=>armStop($('rStop'),'SURE?');
 function finish(){if(!W||W.done)return;W.done=true;clearInterval(tick);stopGPS();try{wl&&wl.release()}catch(e){}
  if(W.seg){W.seg.endT=Date.now();W.results.push(W.seg)}
  const A=act(W.act);say(A.name+' complete. Nice work.');beep(880,.15,0);beep(1108,.15,.18);beep(1318,.3,.36);
- const run=buildRecord(W);const hist=LS.get('ir.history',[]);hist.unshift(run);LS.set('ir.history',hist.slice(0,300));
+ const run=buildRecord(W);commitSession(run);
  W=null;mapButtons();mapRender();renderHistory();renderHome();showSummary(run)}
 function buildRecord(W){
  const segs=W.results.map(s=>({kind:s.kind,label:s.label,rep:s.rep,sec:+(s.elapsed.toFixed(1)),dist:Math.round(s.dist),targetSec:s.targetSec,targetKm:s.targetKm}));
  const kms=[];let prevMv=0;for(const m of W.kmMarks){kms.push({km:m.km,sec:m.mv-prevMv});prevMv=m.mv}
  const lastKmDist=W.dist-W.kmMarks.length*1000;if(W.useGps&&lastKmDist>100)kms.push({km:W.kmMarks.length+1,sec:W.moving-prevMv,partial:lastKmDist});
- const series=[];let lastD=0,lastT=W.start;for(const p of W.track){if(p.d-lastD>=100){series.push({d:p.d,pace:((p.t-lastT)/60000)/((p.d-lastD)/1000),ph:p.ph});lastD=p.d;lastT=p.t}}
+ const series=[];let lastD=0,lastT=W.start+(W.gap||0);for(const p of W.track){if(p.d-lastD>=100){series.push({d:p.d,pace:((p.t-lastT)/60000)/((p.d-lastD)/1000),ph:p.ph});lastD=p.d;lastT=p.t}}
  const track=W.track.filter((p,i)=>i%2===0).map(p=>[+p.lat.toFixed(5),+p.lon.toFixed(5),p.ph]);
  return {id:Date.now(),act:W.act,type:W.free?'run':'workout',date:new Date(W.start).toISOString(),elapsed:Math.round(W.elapsed),moving:Math.round(W.moving),dist:Math.round(W.dist),elev:Math.round(G.elev),gps:W.useGps&&W.track.length>0,laps:W.laps,lapTimes:W.lapTimes.map(t=>Math.round(t)),segs,kms,series,track,plan:W.free?null:{mode:S.mode,runSec:S.runSec,runKm:S.runKm,walkSec:S.walkSec,reps:S.reps}}}
 
 // ---------- strength logger ----------
 let LW=null,ltick=null;
-function startLift(tpl){stopArmed=0;unlockAudio();keepAwake();CUR='lift';
+function startLift(tpl){saveDraft();stopArmed=0;liveWarned=false;unlockAudio();keepAwake();CUR='lift';
  LW={start:Date.now(),elapsed:0,lastTick:Date.now(),ex:[],rest:null,tplName:tpl?tpl.name:'',done:false};
  if(tpl)LW.ex=(tpl.ex||[]).map(e=>({name:e[0],sets:Array.from({length:e[1]},()=>({kg:e[3]!=null?e[3]:'',reps:e[2]||'',done:false}))}));
- $('liftTitle').textContent='Weight Training'+(tpl?' · '+tpl.name:'');$('liftRestSec').textContent='Rest '+fmtT(S.restSec);$('liftTplRow').classList.add('hide');
- renderLiftEx();liftRender();show('lift');ltick=setInterval(liftLoop,500);say(tpl?tpl.name+' started':'Workout started')}
+ openLift();saveLive();say(tpl?tpl.name+' started':'Workout started')}
+function openLift(){$('liftTitle').textContent='Weight Training'+(LW.tplName?' · '+LW.tplName:'');$('liftRestSec').textContent='Rest '+fmtT(S.restSec);$('liftTplRow').classList.add('hide');
+ renderLiftEx();liftRender();show('lift');ltick=setInterval(liftLoop,500)}
 function liftLoop(){if(!LW||LW.done)return;const now=Date.now();LW.elapsed+=(now-LW.lastTick)/1000;LW.lastTick=now;
  if(LW.rest){const rem=(LW.rest.end-now)/1000;if(rem<=0){LW.rest=null;beep(880,.15,0);beep(1108,.25,.18);say('Go');vib([200,100,200])}else for(const k of [3,2,1])if(rem<=k&&!LW.rest.cd[k]){LW.rest.cd[k]=1;beep(660,.1)}}
- liftRender()}
-function liftStats(){let sets=0,vol=0;for(const e of LW.ex)for(const s of e.sets)if(s.done){sets++;vol+=(+s.kg||0)*(+s.reps||0)}return{sets,vol}}
+ liftRender();autosave()}
+function liftStats(L=LW){let sets=0,vol=0;for(const e of L.ex)for(const s of e.sets)if(s.done){sets++;vol+=(+s.kg||0)*(+s.reps||0)}return{sets,vol}}
 function liftRender(){$('liftTime').textContent=fmtT(LW.elapsed);const st=liftStats();$('liftSets').textContent=st.sets;$('liftVol').textContent=st.vol>=10000?(st.vol/1000).toFixed(1)+'t':Math.round(st.vol);$('liftExCount').textContent=LW.ex.length;
  const rb=$('liftRest');if(LW.rest){rb.classList.remove('hide');const rem=Math.max(0,(LW.rest.end-Date.now())/1000);$('liftRestTxt').textContent='Rest '+fmtT(Math.ceil(rem));$('liftRestBar').style.width=(100*rem/LW.rest.total).toFixed(1)+'%'}else rb.classList.add('hide')}
 function renderLiftEx(){$('liftEx').innerHTML=LW.ex.map((e,i)=>'<div class="exCard"><div class="exHead"><b>'+esc(e.name)+'</b><button class="exDel" data-del="'+i+'">✕</button></div><div class="setHead"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>'+
  e.sets.map((s,j)=>'<div class="setRow'+(s.done?' done':'')+'"><span class="num">'+(j+1)+'</span><input type="number" inputmode="decimal" step="0.5" data-i="'+i+'" data-j="'+j+'" data-f="kg" value="'+esc(s.kg)+'" placeholder="–"><input type="number" inputmode="numeric" data-i="'+i+'" data-j="'+j+'" data-f="reps" value="'+esc(s.reps)+'" placeholder="–"><button class="setDone" data-i="'+i+'" data-j="'+j+'">'+(s.done?'✓':'')+'</button></div>').join('')+
  '<button class="addSet" data-add="'+i+'">+ Add set</button></div>').join('')}
-$('liftEx').addEventListener('input',e=>{const t=e.target;if(t.dataset.f){LW.ex[+t.dataset.i].sets[+t.dataset.j][t.dataset.f]=t.value}});
+$('liftEx').addEventListener('input',e=>{const t=e.target;if(t.dataset.f){LW.ex[+t.dataset.i].sets[+t.dataset.j][t.dataset.f]=t.value;saveLive()}});
 $('liftEx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!LW)return;
- if(b.dataset.del!=null){LW.ex.splice(+b.dataset.del,1);renderLiftEx();liftRender();return}
- if(b.dataset.add!=null){const ex=LW.ex[+b.dataset.add];const last=ex.sets[ex.sets.length-1]||{kg:'',reps:''};ex.sets.push({kg:last.kg,reps:last.reps,done:false});renderLiftEx();return}
+ if(b.dataset.del!=null){LW.ex.splice(+b.dataset.del,1);renderLiftEx();liftRender();saveLive();return}
+ if(b.dataset.add!=null){const ex=LW.ex[+b.dataset.add];const last=ex.sets[ex.sets.length-1]||{kg:'',reps:''};ex.sets.push({kg:last.kg,reps:last.reps,done:false});renderLiftEx();saveLive();return}
  if(b.classList.contains('setDone')){const ex=LW.ex[+b.dataset.i],s=ex.sets[+b.dataset.j];s.done=!s.done;
   if(s.done){const prev=ex.sets[+b.dataset.j-1];if(prev){if(s.kg==='')s.kg=prev.kg;if(s.reps==='')s.reps=prev.reps}LW.rest={end:Date.now()+S.restSec*1000,total:S.restSec,cd:{}};beep(1046,.12);vib([80])}
-  renderLiftEx();liftRender()}});
-$('liftAddBtn').onclick=()=>{const n=$('liftAddName').value.trim();if(!n)return;LW.ex.push({name:n,sets:[{kg:'',reps:'',done:false},{kg:'',reps:'',done:false},{kg:'',reps:'',done:false}]});$('liftAddName').value='';renderLiftEx();liftRender();window.scrollTo(0,document.body.scrollHeight)};
+  renderLiftEx();liftRender();saveLive()}});
+$('liftAddBtn').onclick=()=>{const n=$('liftAddName').value.trim();if(!n)return;LW.ex.push({name:n,sets:[{kg:'',reps:'',done:false},{kg:'',reps:'',done:false},{kg:'',reps:'',done:false}]});$('liftAddName').value='';renderLiftEx();liftRender();saveLive();window.scrollTo(0,document.body.scrollHeight)};
 $('liftAddName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('liftAddBtn').click()}});
 $('liftRestSkip').onclick=()=>{LW.rest=null;liftRender()};
 $('liftRestAdd').onclick=()=>{if(LW.rest){LW.rest.end+=30000;LW.rest.total+=30;liftRender()}};
@@ -910,11 +989,12 @@ $('liftSaveTpl').onclick=()=>{$('liftTplRow').classList.toggle('hide');$('liftTp
 $('liftTplOk').onclick=()=>{const name=$('liftTplName').value.trim()||'My lifting day';const ex=LW.ex.filter(e=>e.name.trim()).map(e=>[e.name,e.sets.length,+(e.sets[0]&&e.sets[0].reps)||10,e.sets[0]&&e.sets[0].kg!==''?+e.sets[0].kg:null]);if(!ex.length){toast('Add an exercise first');return}
  TPL.lift=TPL.lift||[];const cur=TPL.lift.find(t=>t.name===name);if(cur)cur.ex=ex;else TPL.lift.push({id:'t'+Date.now(),name,ex});saveTplList();$('liftTplRow').classList.add('hide');toast('Template "'+name+'" saved')};
 $('liftFinish').onclick=()=>armStop($('liftFinish'),'Tap again to finish');
+function buildLiftRecord(LW){const st=liftStats(LW);const exercises=LW.ex.map(e=>({name:e.name,sets:e.sets.filter(s=>s.done||s.reps!=='').map(s=>({kg:+s.kg||0,reps:+s.reps||0,done:!!s.done}))})).filter(e=>e.sets.length);
+ return {id:Date.now(),act:'lift',type:'strength',date:new Date(LW.start).toISOString(),elapsed:Math.round(LW.elapsed),moving:Math.round(LW.elapsed),dist:0,elev:0,gps:false,exercises,volume:Math.round(st.vol),setsDone:st.sets,tpl:LW.tplName,segs:[],kms:[],series:[],track:[],plan:null};}
 function finishLift(){if(!LW||LW.done)return;LW.done=true;clearInterval(ltick);try{wl&&wl.release()}catch(e){}
- const st=liftStats();const exercises=LW.ex.map(e=>({name:e.name,sets:e.sets.filter(s=>s.done||s.reps!=='').map(s=>({kg:+s.kg||0,reps:+s.reps||0,done:!!s.done}))})).filter(e=>e.sets.length);
- const rec={id:Date.now(),act:'lift',type:'strength',date:new Date(LW.start).toISOString(),elapsed:Math.round(LW.elapsed),moving:Math.round(LW.elapsed),dist:0,elev:0,gps:false,exercises,volume:Math.round(st.vol),setsDone:st.sets,tpl:LW.tplName,segs:[],kms:[],series:[],track:[],plan:null};
+ const rec=buildLiftRecord(LW);
  say('Workout complete. Nice work.');beep(880,.15,0);beep(1108,.15,.18);beep(1318,.3,.36);
- const hist=LS.get('ir.history',[]);hist.unshift(rec);LS.set('ir.history',hist.slice(0,300));LW=null;renderHistory();renderHome();showSummary(rec)}
+ commitSession(rec);LW=null;renderHistory();renderHome();showSummary(rec)}
 </script>
 
 <script>
@@ -971,7 +1051,7 @@ function showSummary(r){viewing=r;show('summary');const A=act(r.act);const met=m
  else $('kmTable').innerHTML='<tr><td class="note">No kilometre splits (less than 1 km recorded or GPS off).</td></tr>'}
 const backToHist=()=>{viewing=null;show('history')};
 $('doneBtn').onclick=backToHist;$('doneBtn2').onclick=backToHist;
-$('delBtn').onclick=()=>{if(!viewing)return;if($('delBtn').dataset.arm){const h=LS.get('ir.history',[]).filter(x=>x.id!==viewing.id);LS.set('ir.history',h);renderHistory();renderHome();delete $('delBtn').dataset.arm;$('delBtn').textContent='Delete this session';backToHist()}else{$('delBtn').dataset.arm=1;$('delBtn').textContent='Tap again to delete';setTimeout(()=>{$('delBtn').textContent='Delete this session';delete $('delBtn').dataset.arm},3000)}};
+$('delBtn').onclick=()=>{if(!viewing)return;if($('delBtn').dataset.arm){const h=LS.get('ir.history',[]).filter(x=>x.id!==viewing.id);PENDING=PENDING.filter(x=>x.id!==viewing.id);LS.set('ir.history',h);if(PENDING.length)retryPending();else LS.del('ir.pending');renderHistory();renderHome();delete $('delBtn').dataset.arm;$('delBtn').textContent='Delete this session';backToHist()}else{$('delBtn').dataset.arm=1;$('delBtn').textContent='Tap again to delete';setTimeout(()=>{$('delBtn').textContent='Delete this session';delete $('delBtn').dataset.arm},3000)}};
 function summaryText(r){const A=act(r.act);const met=metricOf(r.act);const km=r.dist/1000;const L_=[A.name+' · '+new Date(r.date).toLocaleDateString()];
  if(r.type==='strength'){L_.push(`Duration ${fmtT(r.moving)} · ${r.setsDone} sets · ${r.volume} kg volume`,'',...(r.exercises||[]).map(e=>e.name+': '+e.sets.filter(s=>s.done).map(s=>(s.kg||'bw')+'×'+s.reps).join(', ')))}
  else if(met==='swim'){L_.push(`Distance ${Math.round(r.dist)} m · Time ${fmtT(r.moving)} · ${r.laps} laps`)}
@@ -1038,16 +1118,16 @@ function renderHistory(){const h=LS.get('ir.history',[]);$('historyEmpty').class
  $('historyList').innerHTML=h.slice(0,60).map(histRow).join('')}
 $('rangeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RANGE=b.dataset.r;$('rangeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderHistory()});
 $('historyList').addEventListener('click',e=>{const b=e.target.closest('.hist');if(!b)return;const r=LS.get('ir.history',[]).find(x=>x.id==b.dataset.id);if(r)showSummary(r)});
-$('clearHist').onclick=()=>{if($('clearHist').dataset.arm){LS.set('ir.history',[]);renderHistory();renderHome();$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm}else{$('clearHist').dataset.arm=1;$('clearHist').textContent='Tap again to clear all';setTimeout(()=>{$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm},3000)}};
+$('clearHist').onclick=()=>{if($('clearHist').dataset.arm){LS.set('ir.history',[]);PENDING=[];LS.del('ir.pending');renderHistory();renderHome();$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm}else{$('clearHist').dataset.arm=1;$('clearHist').textContent='Tap again to clear all';setTimeout(()=>{$('clearHist').textContent='Clear history';delete $('clearHist').dataset.arm},3000)}};
 
 // ---------- backup ----------
-$('expBtn').onclick=async()=>{const h=LS.get('ir.history',[]);const payload={app:'interval-run',version:2,exported:new Date().toISOString(),settings:S,profile:P,templates:TPL,runs:h};
+$('expBtn').onclick=async()=>{const h=PENDING.concat(LS.get('ir.history',[]));const payload={app:'interval-run',version:2,exported:new Date().toISOString(),settings:S,profile:P,templates:TPL,runs:h};
  const name='run-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});const file=new File([blob],name,{type:'application/json'});
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Run tracker backup'});$('bkNote').textContent=`Exported ${h.length} session${h.length===1?'':'s'}.`;return}}catch(e){if(e&&e.name==='AbortError')return}
  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();$('bkNote').textContent=`Exported ${h.length} session${h.length===1?'':'s'} to ${name}.`};
 $('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';try{const data=JSON.parse(await f.text());const runs=Array.isArray(data)?data:data.runs;if(!Array.isArray(runs))throw new Error('bad');
  const cur=LS.get('ir.history',[]);const ids=new Set(cur.map(r=>r.id));let added=0;for(const r of runs){if(r&&r.id&&r.date&&!ids.has(r.id)){cur.push(r);ids.add(r.id);added++}}
- cur.sort((a,b)=>new Date(b.date)-new Date(a.date));LS.set('ir.history',cur.slice(0,500));
+ cur.sort((a,b)=>new Date(b.date)-new Date(a.date));if(!LS.set('ir.history',cur,true)){$('bkNote').textContent='Not enough storage to import this backup. Nothing was changed.';return}retryPending();
  let tAdded=0;if(data.templates){for(const a in data.templates){TPL[a]=TPL[a]||[];const have=new Set(TPL[a].map(t=>t.id));for(const t of data.templates[a]){if(t&&t.id&&!have.has(t.id)){TPL[a].push(t);tAdded++}}}saveTplList()}
  if(data.profile&&!P.name&&!P.photo){P=Object.assign(P,data.profile);LS.set('ir.profile',P)}
  renderHistory();renderHome();renderProfile();$('bkNote').textContent=`Imported ${added} new session${added===1?'':'s'} (${runs.length-added} already here)${tAdded?', '+tAdded+' templates':''}. Total: ${cur.length}.`}catch(err){$('bkNote').textContent='That file isn\'t a run-tracker backup.'}};
@@ -1057,7 +1137,7 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
  if(id==='home')renderHome();if(id==='history')renderHistory();
  if(id==='map'){mapInit();mapButtons();mapRender();setTimeout(()=>{if(M.map){M.map.invalidateSize();if(M.me&&M.follow)M.map.panTo(M.me.getLatLng())}},60)}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show(b.dataset.t)});
-renderProfile();renderHome();renderHistory();gpsLabel();
+retryPending();renderProfile();renderHome();renderHistory();gpsLabel();
 // migrate: old records without act are runs
 (function(){const h=LS.get('ir.history',[]);let ch=false;for(const r of h){if(!r.act){r.act='run';ch=true}}if(ch)LS.set('ir.history',h)})();
 window.claude?.hot?.snapshot?.(()=>({S}));
