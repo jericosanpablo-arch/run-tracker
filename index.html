@@ -10,10 +10,10 @@
 <meta name="theme-color" content="#0d0e13">
 <title>Interval Run</title>
 <meta name="claude:search" content="A phone training app in the style of a modern fitness tracker: dark glass interface, orange accents, rounded cards. The Start tab greets you by name with your photo, shows a weekly progress ring, a grid of activities (run, walk, ride, hike, weight training, HIIT, swim, yoga, workout) and a featured workout. Each activity has a Record button for free logging plus editable workout templates. GPS activities show a live map, distance and pace or speed; interval templates give voice-coached work and rest phases; weight training has a set-by-set logger with kg, reps, rest timer and volume. Sessions end with a summary, splits, route map and a shareable Instagram card, and sit in a history with day, week and month stats and backup export. Also called a run tracker, workout logger, interval timer, lifting log.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ee6a3b'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23fff'/%3E%3Cpath d='M27 23l12 9-12 9z' fill='%23ee6a3b'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23ee6a3b'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23fff'/%3E%3Cpath d='M27 23l12 9-12 9z' fill='%23ee6a3b'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Crect width=%22120%22 height=%22120%22 rx=%2228%22 fill=%22%2315161c%22/%3E%3Cg transform=%22translate(60 60) scale(.8) translate(-60 -60)%22%3E%3Cg fill=%22none%22 stroke=%22%23ee6a3b%22 stroke-width=%2211%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M60 14a46 46 0 0 1 39.8 69%22/%3E%3Cpath stroke=%22%23fff%22 d=%22M91.5 93.4a46 46 0 0 1-24.3 12%22/%3E%3Cpath d=%22M52.8 105.4A46 46 0 0 1 48.5 15.5%22/%3E%3C/g%3E%3Cpath fill=%22%23fff%22 d=%22M50 42.5v35a3 3 0 0 0 4.6 2.5l27-17.5a3 3 0 0 0 0-5L54.6 40A3 3 0 0 0 50 42.5z%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 :root{color-scheme:dark;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
 /* surfaces: card = glass panel, inset = wells inside a panel, float = blurred glass over moving content, dark = secondary buttons */
@@ -21,7 +21,7 @@
 --text:#f6f6f8;--muted:#b0b4bf;
 /* accent: decoration only. fill: behind white text. ink: orange text */
 --accent:#ee6a3b;--fill:#d14412;--ink:#ff9468;--accent2:rgba(238,106,59,.2);
---run:#22c55e;--walk:#3b82f6;--warm:#f59e0b;--bad:#ff8a8d;--badfill:#d21e24;--tab:68px;--r:22px;
+--run:#22c55e;--walk:#3b82f6;--warm:#f59e0b;--bad:#ff8a8d;--badfill:#d21e24;--tab:76px;--r:26px;
 --sh:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.07),0 10px 28px rgba(0,0,0,.28)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -121,6 +121,29 @@ input[type=number]{width:88px;text-align:center}
 .notice .btn{padding:12px 8px;font-size:14px;box-shadow:none}
 .notice .btn.ghost{background:var(--inset)}
 </style>
+<style>
+.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em;flex:none}
+/* intro: about 1.8 s. The 2.6 s fallback hides it even if the script never runs */
+#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(70% 45% at 50% 46%,rgba(238,106,59,.22),transparent 75%),var(--bg);animation:introOut .35s 2.6s ease-in forwards}
+#intro.out{animation:introOut .35s cubic-bezier(.4,0,1,1) forwards}
+#intro .logo{width:132px;height:132px;overflow:visible}
+#intro .trk{fill:none;stroke:rgba(255,255,255,.07);stroke-width:9}
+#intro .arcs{fill:none;stroke:var(--accent);stroke-width:9;stroke-linecap:round;transform-origin:60px 60px;animation:introSpin 1s cubic-bezier(.16,1,.3,1) both}
+#intro .arcs path{stroke-dasharray:1 2;animation:introDraw .55s cubic-bezier(.3,0,.1,1) both}
+#intro .arcs .a2{stroke:#fff;animation-delay:.22s}#intro .arcs .a3{animation-delay:.34s}
+#intro .tri{fill:#fff;transform-origin:62px 60px;animation:introTri .5s .5s cubic-bezier(.16,1,.3,1) both}
+#intro .word{font-size:28px;font-weight:700;letter-spacing:-.03em;animation:introWord .5s .66s cubic-bezier(.16,1,.3,1) both}
+#intro.out .logo{transform:scale(1.18);transition:transform .35s cubic-bezier(.4,0,1,1)}
+@keyframes introSpin{from{transform:rotate(-110deg)}to{transform:none}}
+@keyframes introDraw{from{stroke-dashoffset:1;opacity:0}15%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
+@keyframes introTri{from{opacity:0;transform:translateX(-22px) scale(.7)}to{opacity:1;transform:none}}
+@keyframes introWord{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#intro{display:none}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-run" viewBox="0 0 24 24"><circle cx="15.5" cy="4.4" r="1.9" fill="currentColor" stroke="none"/><path d="M13.6 8.6 10.6 14l3.6 2.6-1 4.6M10.6 14l-2 3.2-4.1.3M13.6 8.6 9.6 8 7 11M13.6 8.6l2.1 3h3.3"/></symbol><symbol id="i-walk" viewBox="0 0 24 24"><circle cx="12.6" cy="4" r="1.9" fill="currentColor" stroke="none"/><path d="m12.2 8-.6 6 3 3.2.9 4M11.6 14l-1.4 3.6L7.6 21M12.2 8l-3.6 2.4-.6 3.2M12.2 8l2.4 3 2.6 1"/></symbol><symbol id="i-ride" viewBox="0 0 24 24"><circle cx="5.4" cy="17" r="3.4"/><circle cx="18.6" cy="17" r="3.4"/><circle cx="15.6" cy="4.4" r="1.8" fill="currentColor" stroke="none"/><path d="m12 17 .6-4L9 10.4l4-3 2.6 3.2h3"/></symbol><symbol id="i-hike" viewBox="0 0 24 24"><path d="M2.5 19.5 9 8.5l3.8 6.4 2.4-3.6 6.3 8.2zM9 8.5v-5l4.2 1.6L9 6.7"/></symbol><symbol id="i-lift" viewBox="0 0 24 24"><path d="M7 6v12M17 6v12M3.6 9v6M20.4 9v6M7 12h10"/></symbol><symbol id="i-hiit" viewBox="0 0 24 24"><path d="M13.2 2.8 5 13.6h6l-.8 7.6L18.8 10h-6.2z"/></symbol><symbol id="i-swim" viewBox="0 0 24 24"><circle cx="17.6" cy="9" r="1.9" fill="currentColor" stroke="none"/><path d="m4.5 13 7-6 3.8 5.4M2.5 16.4c1.6 0 1.6 1.2 3.2 1.2s1.6-1.2 3.2-1.2 1.6 1.2 3.1 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.1-1.2M5.7 21c1.6 0 1.6-1 3.2-1s1.6 1 3.1 1 1.6-1 3.2-1 1.6 1 3.2 1"/></symbol><symbol id="i-yoga" viewBox="0 0 24 24"><circle cx="12" cy="4.2" r="1.9" fill="currentColor" stroke="none"/><path d="M12 8v5.6M12 8.6l-3.6 3.6L5 14M12 8.6l3.6 3.6L19 14M4.5 19.4c4 0 4.6-5.8 7.5-5.8s3.5 5.8 7.5 5.8zM9 19.4l4-2.6"/></symbol><symbol id="i-workout" viewBox="0 0 24 24"><path d="M8.7 9.6C6.4 3.4 17.6 3.4 15.3 9.6M8.7 9.6h6.6c2.4 1.3 3.7 3.4 3.7 5.7 0 2-.8 3.8-2.2 5.2H7.2A7.2 7.2 0 0 1 5 15.3c0-2.3 1.3-4.4 3.7-5.700z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></symbol><symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.500V6M12 18v3.500M2.5 12H6M18 12h3.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.500l-11 11"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.500L19 7.5"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.6-4 3.7-6 7.5-6s6.9 2 7.5 6"/></symbol></svg>
+<!-- ============ INTRO ============ -->
+<div id="intro" aria-hidden="true"><svg class="logo" viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" class="trk"/><g class="arcs"><path class="a1" pathLength="1" d="M60 14a46 46 0 0 1 39.8 69"/><path class="a2" pathLength="1" d="M91.5 93.4a46 46 0 0 1-24.3 12"/><path class="a3" pathLength="1" d="M52.8 105.4A46 46 0 0 1 48.5 15.5"/></g><path class="tri" d="M50 42.5v35a3 3 0 0 0 4.6 2.5l27-17.5a3 3 0 0 0 0-5L54.6 40A3 3 0 0 0 50 42.5z"/></svg><div class="word">Interval Run</div></div>
 <section id="home" class="screen on">
   <div class="hello">
     <div class="avatar" id="homeAvatar">J</div>
@@ -146,7 +169,7 @@ input[type=number]{width:88px;text-align:center}
   <div class="acts" id="acts"></div>
 
   <h2>Featured workout</h2>
-  <button class="hero" id="heroCard"><div class="arrow">↗</div><h3 id="heroTitle">Starter 0.75 km</h3><div class="m"><span id="heroL1">⏱ ~32 minutes</span><span id="heroL2">🏃 Run · run 0.75 km, walk 2:00, ×4</span></div><div class="bigic" id="heroIc">🏃</div></button>
+  <button class="hero" id="heroCard"><div class="arrow"><svg class="i" aria-hidden="true"><use href="#i-go"/></svg></div><h3 id="heroTitle">Starter 0.75 km</h3><div class="m"><span id="heroL1"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg> ~32 minutes</span><span id="heroL2"><svg class="i" aria-hidden="true"><use href="#i-run"/></svg> Run · run 0.75 km, walk 2:00, ×4</span></div><div class="bigic" id="heroIc"><svg class="i" aria-hidden="true"><use href="#i-run"/></svg></div></button>
 
   <h2>Recent <small id="seeAll">See all</small></h2>
   <div class="card" id="recentCard"><div class="plan" id="recentEmpty">Your last sessions will show here.</div><div id="recentList"></div></div>
@@ -159,7 +182,7 @@ input[type=number]{width:88px;text-align:center}
 .pfTop label.btn{width:auto;padding:10px 18px;font-size:14px;display:inline-block}
 </style>
 <section id="profile" class="screen">
-  <button class="back" id="pfBack">‹ Back</button>
+  <button class="back" id="pfBack"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
   <h1 style="margin-top:0">Profile</h1>
   <div class="pfTop">
     <div class="avatar" id="pfAvatar">J</div>
@@ -191,8 +214,8 @@ input[type=number]{width:88px;text-align:center}
 .tplRow .go{background:var(--dark);color:#fff;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:700;flex:none}
 </style>
 <section id="activity" class="screen">
-  <button class="back" id="actBack">‹ Activities</button>
-  <div class="actHero"><div class="ic" id="actIcon">🏃</div><div><h1 id="actName">Run</h1><div class="sub" id="actSub"></div></div></div>
+  <button class="back" id="actBack"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Activities</button>
+  <div class="actHero"><div class="ic" id="actIcon"><svg class="i" aria-hidden="true"><use href="#i-run"/></svg></div><div><h1 id="actName">Run</h1><div class="sub" id="actSub"></div></div></div>
   <button class="btn" id="actStart">Record</button>
   <div class="card" id="actOpts" style="margin-top:12px">
     <div class="row" id="poolRow"><label>Pool length<small>metres per lap</small></label><div class="stepper"><button data-k="poolLen" data-d="-5">−</button><div class="val num" id="vPoolLen">25</div><button data-k="poolLen" data-d="5">+</button></div></div>
@@ -205,7 +228,7 @@ input[type=number]{width:88px;text-align:center}
 
 <!-- ============ TEMPLATE BUILDER (intervals) ============ -->
 <section id="setup" class="screen">
-  <button class="back" id="setupBack">‹ Back</button>
+  <button class="back" id="setupBack"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
   <h1 id="setupTitle" style="margin-top:0">Run template</h1>
   <input type="text" id="tplName" placeholder="Template name (e.g. Tuesday intervals)" style="width:100%;margin-bottom:6px">
 
@@ -257,7 +280,7 @@ input[type=number]{width:88px;text-align:center}
 .teX{color:var(--muted);font-size:16px;text-align:center}
 </style>
 <section id="tplEdit" class="screen">
-  <button class="back" id="teBack">‹ Back</button>
+  <button class="back" id="teBack"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
   <h1 style="margin-top:0">Lifting template</h1>
   <input type="text" id="teName" placeholder="Template name (e.g. Push day)" style="width:100%;margin-bottom:6px">
   <h2>Exercises <small id="teAdd">+ Add</small></h2>
@@ -300,7 +323,7 @@ input[type=number]{width:88px;text-align:center}
 .lapBtn{background:var(--dark);color:#fff;border-radius:999px;padding:12px 22px;font-weight:700;font-size:15px}
 </style>
 <section id="record" class="screen">
-  <div class="rtop"><button class="back" id="recBack" style="padding:0">‹ Back</button><div class="ttl" id="rTitle">Run</div><div style="display:flex;gap:6px;align-items:center"><div class="gpspill" id="gpsPillR"><i></i><span>GPS</span></div><button class="mapBtn hide" id="rMapBtn" style="padding:7px 10px;font-size:12px">🗺 Map</button></div></div>
+  <div class="rtop"><button class="back" id="recBack" style="padding:0"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button><div class="ttl" id="rTitle">Run</div><div style="display:flex;gap:6px;align-items:center"><div class="gpspill" id="gpsPillR"><i></i><span>GPS</span></div><button class="mapBtn hide" id="rMapBtn" style="padding:7px 10px;font-size:12px"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg> Map</button></div></div>
   <div class="rmain">
     <div class="bigstat"><div class="lbl">Time</div><div class="v num" id="rTime">0:00</div></div>
     <div class="rgrid gpsOnly">
@@ -358,8 +381,8 @@ input[type=number]{width:88px;text-align:center}
   <div id="livemap"></div>
   <div class="mapNote" id="mapNote">Map tiles need an internet connection. Start a GPS activity and your position and route will appear here.</div>
   <div class="mapTop">
-    <div style="display:flex;gap:8px;align-items:center"><button class="mapBtn hide" id="mBack">‹ Stats</button><span class="gpspill" id="gpsPillM"><i></i><span>GPS</span></span></div>
-    <button class="mapBtn on" id="mFollow">◎ Follow</button>
+    <div style="display:flex;gap:8px;align-items:center"><button class="mapBtn hide" id="mBack"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Stats</button><span class="gpspill" id="gpsPillM"><i></i><span>GPS</span></span></div>
+    <button class="mapBtn on" id="mFollow"><svg class="i" aria-hidden="true"><use href="#i-locate"/></svg> Follow</button>
   </div>
   <div class="mapPhase hide" id="mPhase"><span id="mPhaseTxt">RUN</span></div>
   <div class="mapCard" id="mapCard">
@@ -421,7 +444,7 @@ input[type=number]{width:88px;text-align:center}
     <div class="stat"><b class="num" id="sRep">0/0</b><span>round</span></div>
     <div class="stat gpsOnly"><b class="num" id="sSegDist">0.00</b><span>segment km</span></div>
   </div>
-  <div class="wpill"><span class="gpspill" id="gpsPillW"><i></i><span>GPS</span></span><button class="mapBtn hide" id="wMap" style="padding:7px 12px;font-size:12px">🗺 Map</button></div>
+  <div class="wpill"><span class="gpspill" id="gpsPillW"><i></i><span>GPS</span></span><button class="mapBtn hide" id="wMap" style="padding:7px 12px;font-size:12px"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg> Map</button></div>
   <div class="ctrls">
     <button class="btn ghost" id="pauseBtn">Pause</button>
     <button class="btn ghost" id="skipBtn">Skip</button>
@@ -492,8 +515,8 @@ svg.route{width:100%;height:200px;display:block;background:var(--inset);border-r
 .sumHead h1{margin:0;font-size:22px}
 </style>
 <section id="summary" class="screen">
-  <button class="back" id="doneBtn">‹ Back</button>
-  <div class="sumHead"><div class="ic" id="sumIcon">🏃</div><div><h1 id="sumTitle">Run</h1><div class="note" id="sumDate"></div></div></div>
+  <button class="back" id="doneBtn"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
+  <div class="sumHead"><div class="ic" id="sumIcon"><svg class="i" aria-hidden="true"><use href="#i-run"/></svg></div><div><h1 id="sumTitle">Run</h1><div class="note" id="sumDate"></div></div></div>
   <div class="hero1"><div class="lbl" id="hDistLbl">Distance km</div><div class="v num" id="hDist">0.00</div></div>
   <div class="hero3" id="heroRow2">
     <div class="stat"><b class="num" id="hTime">0:00</b><span id="hTimeLbl">moving time</span></div>
@@ -598,6 +621,40 @@ input::placeholder{color:var(--muted);opacity:1}
 .tabs button.on svg{animation:tabPop .3s ease-out}
 .tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
+<style>
+/* ---- type, icons and shapes ---- */
+body.intro .screen,body.intro .screen *{animation-play-state:paused!important}
+h1{font-size:32px;font-weight:700;letter-spacing:-.035em}
+h2{font-size:19px;letter-spacing:-.02em;margin:28px 0 12px}
+h2 small{font-size:14px;letter-spacing:0}
+.lbl{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none}
+.stat span,.setHead span,.splits th{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
+.stat span{display:block;margin-top:2px}.stat span::first-letter{text-transform:uppercase}
+.stat b,.sm3 .v,.prog .t b{font-weight:700}
+.stat{border-radius:20px;padding:14px 6px}
+.btn{border-radius:999px;font-weight:600}
+input[type=text],input[type=number],.addEx input,.addEx button,.stepper{border-radius:16px}
+.hello .t b{font-size:26px;font-weight:700;letter-spacing:-.03em}
+.act{border-radius:24px;padding:16px 2px 14px;gap:10px}
+.act b{font-size:12.5px;font-weight:500;letter-spacing:-.02em;white-space:nowrap}
+.act .ic,.actHero .ic,.sumHead .ic,.recent .ic,.hist .ic{color:var(--ink);background:linear-gradient(150deg,rgba(238,106,59,.34),rgba(238,106,59,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.act .ic{width:52px;height:52px;border-radius:18px;font-size:23px}
+.actHero .ic{border-radius:22px;font-size:29px}.sumHead .ic{border-radius:16px;font-size:21px}
+.recent .ic,.hist .ic{width:44px;height:44px;border-radius:15px;font-size:19px}
+.actHero h1{font-size:30px}.sumHead h1{font-size:24px}
+.hero{padding:22px;background:linear-gradient(135deg,#d14412,#a8330b)}
+.hero h3{font-weight:700;letter-spacing:-.03em;font-size:26px}
+.hero .m{gap:6px;font-size:14px}
+.hero .bigic{right:-10px;bottom:-26px;font-size:124px;opacity:.16}.hero .bigic .i{stroke-width:1.3}
+.back{display:inline-flex;align-items:center;gap:2px;margin-left:-5px}
+.mapBtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.avatar .i{width:1.4em;height:1.4em}
+/* ---- floating tab bar ---- */
+.tabs{left:50%;right:auto;transform:translateX(-50%);width:min(336px,calc(100% - 36px));bottom:calc(var(--sab) + 10px);height:64px;padding:5px;border-radius:999px;justify-content:stretch;--i:0}
+.tabs::before{content:"";position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/3);border-radius:999px;background:rgba(255,255,255,.12);transform:translateX(calc(100%*var(--i)));transition:transform .38s cubic-bezier(.16,1,.3,1)}
+.tabs button{position:relative;gap:2px}.tabs svg{width:23px;height:23px}
+.tabs button.on svg{animation:none}
+</style>
 <nav class="tabs" id="tabs">
   <button data-t="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Start</button>
   <button data-t="map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
@@ -612,6 +669,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
  // returns false when the write failed (usually: storage full)
  set(k,v,quiet){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){if(!quiet)setTimeout(()=>toast('Storage is full. That change was not saved.'),0);return false}},
  del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ic=n=>'<svg class="i" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtT=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 const fmtPace=p=>(!isFinite(p)||p<=0||p>40)?'–:––':fmtT(p*60);
@@ -620,35 +678,35 @@ let toastT=null;function toast(m){const t=$('toast');t.textContent=m;t.classList
 
 // ---------- activities ----------
 const ACT={
- run:{name:'Run',icon:'🏃',kind:'gps',metric:'pace',ph:['Run','Walk'],alert:true,met:9.8,presets:[
+ run:{name:'Run',icon:ic('run'),kind:'gps',metric:'pace',ph:['Run','Walk'],alert:true,met:9.8,presets:[
   {id:'p1',name:'Starter 0.75 km',cfg:{mode:'dist',runKm:0.75,walkSec:120,reps:4,warmSec:300,coolSec:300}},
   {id:'p2',name:'Starter 6 min',cfg:{mode:'time',runSec:360,walkSec:120,reps:4,warmSec:300,coolSec:300}},
   {id:'p3',name:'Build 1 km',cfg:{mode:'dist',runKm:1,walkSec:120,reps:4,warmSec:300,coolSec:300}},
   {id:'p4',name:'Endurance 4:1',cfg:{mode:'time',runSec:240,walkSec:60,reps:8,warmSec:300,coolSec:300}},
   {id:'p5',name:'Long run 5:1',cfg:{mode:'time',runSec:300,walkSec:60,reps:10,warmSec:300,coolSec:300}},
   {id:'p6',name:'Speed 400s',cfg:{mode:'dist',runKm:0.4,walkSec:90,reps:6,warmSec:600,coolSec:300}}]},
- walk:{name:'Walk',icon:'🚶',kind:'gps',metric:'pace',ph:['Brisk','Easy'],met:3.8,presets:[
+ walk:{name:'Walk',icon:ic('walk'),kind:'gps',metric:'pace',ph:['Brisk','Easy'],met:3.8,presets:[
   {id:'w1',name:'Brisk 5:1',cfg:{mode:'time',runSec:300,walkSec:60,reps:6,warmSec:180,coolSec:180}},
   {id:'w2',name:'Power walk 1 km',cfg:{mode:'dist',runKm:1,walkSec:120,reps:3,warmSec:300,coolSec:300}}]},
- ride:{name:'Ride',icon:'🚴',kind:'gps',metric:'speed',ph:['Hard','Easy'],met:7.5,presets:[
+ ride:{name:'Ride',icon:ic('ride'),kind:'gps',metric:'speed',ph:['Hard','Easy'],met:7.5,presets:[
   {id:'b1',name:'Sprints 1:2',cfg:{mode:'time',runSec:60,walkSec:120,reps:8,warmSec:600,coolSec:600}},
   {id:'b2',name:'Tempo 5 km',cfg:{mode:'dist',runKm:5,walkSec:180,reps:3,warmSec:600,coolSec:600}}]},
- hike:{name:'Hike',icon:'🥾',kind:'gps',metric:'pace',ph:['Push','Easy'],met:6,presets:[]},
- lift:{name:'Weight Training',icon:'🏋️',kind:'strength',met:4,presets:[
+ hike:{name:'Hike',icon:ic('hike'),kind:'gps',metric:'pace',ph:['Push','Easy'],met:6,presets:[]},
+ lift:{name:'Weight Training',icon:ic('lift'),kind:'strength',met:4,presets:[
   {id:'l1',name:'Push day',ex:[['Bench press',4,8],['Overhead press',3,8],['Incline dumbbell press',3,10],['Dips',3,10],['Triceps pushdown',3,12]]},
   {id:'l2',name:'Pull day',ex:[['Deadlift',3,5],['Pull-up',4,6],['Barbell row',3,8],['Lat pulldown',3,10],['Biceps curl',3,12]]},
   {id:'l3',name:'Leg day',ex:[['Squat',4,6],['Romanian deadlift',3,8],['Leg press',3,10],['Lunges',3,10],['Calf raise',4,15]]},
   {id:'l4',name:'Full body',ex:[['Squat',3,8],['Bench press',3,8],['Barbell row',3,8],['Overhead press',3,10],['Plank',3,1]]}]},
- hiit:{name:'HIIT',icon:'⚡',kind:'interval',ph:['Work','Rest'],met:8,presets:[
+ hiit:{name:'HIIT',icon:ic('hiit'),kind:'interval',ph:['Work','Rest'],met:8,presets:[
   {id:'h1',name:'Tabata',cfg:{mode:'time',runSec:20,walkSec:10,reps:8,warmSec:60,coolSec:60}},
   {id:'h2',name:'30 / 30',cfg:{mode:'time',runSec:30,walkSec:30,reps:10,warmSec:60,coolSec:60}},
   {id:'h3',name:'40 / 20',cfg:{mode:'time',runSec:40,walkSec:20,reps:12,warmSec:60,coolSec:60}},
   {id:'h4',name:'Circuit 45 / 15',cfg:{mode:'time',runSec:45,walkSec:15,reps:15,warmSec:90,coolSec:90}}]},
- swim:{name:'Swim',icon:'🏊',kind:'timer',laps:true,met:7,presets:[]},
- yoga:{name:'Yoga',icon:'🧘',kind:'timer',ph:['Flow','Rest'],met:3,presets:[
+ swim:{name:'Swim',icon:ic('swim'),kind:'timer',laps:true,met:7,presets:[]},
+ yoga:{name:'Yoga',icon:ic('yoga'),kind:'timer',ph:['Flow','Rest'],met:3,presets:[
   {id:'y1',name:'Flow 20 min',cfg:{mode:'time',runSec:1200,walkSec:0,reps:1,warmSec:0,coolSec:0}},
   {id:'y2',name:'5 poses × 2 min',cfg:{mode:'time',runSec:120,walkSec:15,reps:5,warmSec:60,coolSec:120}}]},
- workout:{name:'Workout',icon:'💪',kind:'timer',ph:['Work','Rest'],met:5,presets:[
+ workout:{name:'Workout',icon:ic('workout'),kind:'timer',ph:['Work','Rest'],met:5,presets:[
   {id:'g1',name:'EMOM 10',cfg:{mode:'time',runSec:60,walkSec:0,reps:10,warmSec:0,coolSec:0}}]}
 };
 const ACT_ORDER=['run','walk','ride','hike','lift','hiit','swim','yoga','workout'];
@@ -677,7 +735,7 @@ function saveTplList(){LS.set('ir.templates',TPL)}
 
 // ---------- profile ----------
 function initials(){const n=(P.name||'').trim();if(!n)return '🙂';return n.split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('')}
-function renderAvatar(el){if(P.photo){el.innerHTML='<img src="'+P.photo+'" alt="">'}else{el.textContent=initials()}}
+function renderAvatar(el){if(P.photo){el.innerHTML='<img src="'+P.photo+'" alt="">'}else if((P.name||'').trim()){el.textContent=initials()}else{el.innerHTML=ic('user')}}
 function renderProfile(){renderAvatar($('homeAvatar'));renderAvatar($('pfAvatar'));$('homeName').textContent=P.name||'there';$('pfRemove').classList.toggle('hide',!P.photo);
  if(document.activeElement!==$('pfName'))$('pfName').value=P.name||'';$('vGoal').textContent=S.goal;if(document.activeElement!==$('weightKg'))$('weightKg').value=S.weight;if(document.activeElement!==$('paceCap'))$('paceCap').value=S.paceCap;$('tGps').classList.toggle('on',!!S.gps);$('tVoice').classList.toggle('on',!!S.voice)}
 $('homeProfile').onclick=()=>{renderProfile();show('profile')};
@@ -701,7 +759,7 @@ function renderHome(){renderNotices();$('acts').innerHTML=ACT_ORDER.map((a,i)=>`
  const wk=h.filter(r=>new Date(r.date)>=mon);const km=wk.reduce((x,r)=>x+(r.dist||0),0)/1000,tm=wk.reduce((x,r)=>x+(r.moving||0),0);const n=wk.length,g=S.goal||4;const pct=Math.min(1,n/g);
  $('wkTitle').textContent=`${n} of ${g} sessions`;$('wkKm').textContent=km.toFixed(1)+' km';$('wkTime').textContent=fmtT(tm);$('wkDays').textContent=new Set(wk.map(r=>r.date.slice(0,10))).size+' active days';
  const arc=$('ringArc');arc.style.transition='none';arc.style.strokeDashoffset='238.8';void arc.getBoundingClientRect();arc.style.transition='';requestAnimationFrame(()=>{arc.style.strokeDashoffset=(238.8*(1-pct)).toFixed(1)});countUp($('ringPct'),Math.round(pct*100),0,'%');
- const [fa,fid]=(S.featured||'run:p1').split(':');const ft=findTpl(fa,fid)||findTpl('run','p1');const FA=act(fa);$('heroTitle').textContent=ft.name;$('heroL1').textContent='⏱ ~'+Math.round(tplMinutes(fa,ft))+' minutes';$('heroL2').textContent=FA.icon+' '+FA.name+' · '+tplDesc(fa,ft);$('heroIc').textContent=FA.icon;$('heroCard').dataset.act=fa;$('heroCard').dataset.id=ft.id;
+ const [fa,fid]=(S.featured||'run:p1').split(':');const ft=findTpl(fa,fid)||findTpl('run','p1');const FA=act(fa);$('heroTitle').textContent=ft.name;$('heroL1').innerHTML=ic('clock')+' ~'+Math.round(tplMinutes(fa,ft))+' minutes';$('heroL2').innerHTML=FA.icon+' '+esc(FA.name+' · '+tplDesc(fa,ft));$('heroIc').innerHTML=FA.icon;$('heroCard').dataset.act=fa;$('heroCard').dataset.id=ft.id;
  const rec=h.slice(0,3);$('recentEmpty').classList.toggle('hide',rec.length>0);$('recentList').innerHTML=rec.map(histRow).join('')}
 $('acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(b)openActivity(b.dataset.act)});
 $('heroCard').onclick=()=>{const a=$('heroCard').dataset.act,t=findTpl(a,$('heroCard').dataset.id);if(t){CUR=a;startTemplate(t)}};
@@ -709,7 +767,7 @@ $('seeAll').onclick=()=>show('history');
 $('recentList').addEventListener('click',e=>{const b=e.target.closest('.hist');if(!b)return;const r=HIST.find(x=>x.id==b.dataset.id);if(r)showSummary(r)});
 
 // ---------- activity page ----------
-function openActivity(a){CUR=a;const A=act(a);$('actIcon').textContent=A.icon;$('actName').textContent=A.name;
+function openActivity(a){CUR=a;const A=act(a);$('actIcon').innerHTML=A.icon;$('actName').textContent=A.name;
  $('actSub').textContent=A.kind==='gps'?'GPS · distance, pace, route':A.kind==='strength'?'Sets × reps logger with rest timer':A.kind==='interval'?'Voice-coached work / rest timer':A.laps?'Timer with lap counter':'Timer';
  $('actStart').textContent='Record '+A.name;renderActOpts();renderTplList();show('activity')}
 function renderActOpts(){const A=act(CUR);$('poolRow').classList.toggle('hide',!A.laps);$('restRow').classList.toggle('hide',A.kind!=='strength');$('actGpsRow').classList.toggle('hide',A.kind!=='gps');$('actOpts').classList.toggle('hide',!(A.laps||A.kind==='strength'||A.kind==='gps'));
@@ -744,7 +802,7 @@ $('startBtn').onclick=()=>startWorkout();
 // ---------- strength template editor ----------
 let TE=null;
 function openTplEdit(t){TE=t?{id:t.custom?t.id:null,name:t.name,ex:(t.ex||[]).map(e=>e.slice()),custom:!!t.custom}:{id:null,name:'',ex:[],custom:false};$('teName').value=TE.name;$('teDel').classList.toggle('hide',!TE.custom);renderTE();show('tplEdit')}
-function renderTE(){$('teEmpty').classList.toggle('hide',TE.ex.length>0);$('teList').innerHTML=TE.ex.map((e,i)=>`<div class="teRow"><input type="text" list="exList" data-i="${i}" value="${esc(e[0])}" placeholder="Exercise"><div class="mini"><button data-i="${i}" data-f="1" data-d="-1">−</button><span>sets<b>${e[1]}</b></span><button data-i="${i}" data-f="1" data-d="1">+</button></div><div class="mini"><button data-i="${i}" data-f="2" data-d="-1">−</button><span>reps<b>${e[2]}</b></span><button data-i="${i}" data-f="2" data-d="1">+</button></div><button class="teX" data-x="${i}">✕</button></div>`).join('')}
+function renderTE(){$('teEmpty').classList.toggle('hide',TE.ex.length>0);$('teList').innerHTML=TE.ex.map((e,i)=>`<div class="teRow"><input type="text" list="exList" data-i="${i}" value="${esc(e[0])}" placeholder="Exercise"><div class="mini"><button data-i="${i}" data-f="1" data-d="-1">−</button><span>sets<b>${e[1]}</b></span><button data-i="${i}" data-f="1" data-d="1">+</button></div><div class="mini"><button data-i="${i}" data-f="2" data-d="-1">−</button><span>reps<b>${e[2]}</b></span><button data-i="${i}" data-f="2" data-d="1">+</button></div><button class="teX" data-x="${i}" aria-label="Remove exercise">${ic('x')}</button></div>`).join('')}
 $('teList').addEventListener('input',e=>{const t=e.target;if(t.dataset.i!=null&&t.tagName==='INPUT')TE.ex[+t.dataset.i][0]=t.value});
 $('teList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!=null){TE.ex.splice(+b.dataset.x,1);renderTE();return}if(b.dataset.f){const r=TE.ex[+b.dataset.i],f=+b.dataset.f;r[f]=Math.max(1,Math.min(f===1?12:50,r[f]+(+b.dataset.d)));renderTE()}});
 $('teAdd').onclick=()=>{TE.ex.push(['',3,10]);renderTE();const ins=$('teList').querySelectorAll('input');if(ins.length)ins[ins.length-1].focus()};
@@ -799,10 +857,12 @@ function tiles(){return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.
 function mapInit(){if(M.map||!window.L)return;try{M.map=L.map('livemap',{zoomControl:false,attributionControl:true});tiles().addTo(M.map);M.map.setView([14.6,121.0],12);
  M.map.on('dragstart',()=>{M.follow=false;$('mFollow').classList.remove('on')});M.ready=true;
  if(W&&W.track.length)W.track.forEach(p=>mapAddPoint(p.lat,p.lon,p.ph));if(G.last)mapSetPos(G.last.lat,G.last.lon,G.last.acc||20)}catch(e){}}
+// Keep the dot in the middle of the part of the map that the card does not cover
+function mapCenter(o){const z=M.map.getZoom(),h=M.map.getSize().y,dy=Math.max(0,(h-$('mapCard').offsetTop)/2);M.map.panTo(M.map.unproject(M.map.project(M.me.getLatLng(),z).add([0,dy]),z),o)}
 function mapSetPos(lat,lon,acc){if(!M.ready)return;$('mapNote').classList.add('hide');
  if(!M.me){M.me=L.marker([lat,lon],{icon:L.divIcon({className:'meDot',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,zIndexOffset:1000}).addTo(M.map);M.acc=L.circle([lat,lon],{radius:acc,color:'#ee6a3b',weight:1,fillOpacity:.08}).addTo(M.map);M.map.setView([lat,lon],17)}
  else{M.me.setLatLng([lat,lon]);M.acc.setLatLng([lat,lon]).setRadius(acc)}
- if(M.follow&&$('map').classList.contains('on'))M.map.panTo([lat,lon],{animate:true,duration:.5})}
+ if(M.follow&&$('map').classList.contains('on'))mapCenter({animate:true,duration:.5})}
 function mapAddPoint(lat,lon,kind){if(!M.ready)return;const col=kind==='run'?'#22c55e':kind==='walk'?'#3b82f6':'#f59e0b';
  if(!M.lines.length||M.lastKind!==kind){const prev=M.lines.length?M.lines[M.lines.length-1].getLatLngs().slice(-1):[];M.lines.push(L.polyline(prev.concat([[lat,lon]]),{color:col,weight:5,opacity:.9}).addTo(M.map));M.lastKind=kind}
  else M.lines[M.lines.length-1].addLatLng([lat,lon])}
@@ -815,8 +875,8 @@ function mapRender(){const card=$('mapCard');if(!W){$('mTime').textContent='0:00
  const s=W.seg;if(!W.free&&s){const txt=(s.label+(s.rep?' '+s.rep:'')).toUpperCase()+(s.targetSec!=null?' · '+fmtT(Math.ceil(s.targetSec-s.elapsed)):s.targetKm?' · '+Math.max(0,s.targetKm-s.dist/1000).toFixed(2)+' km':'');
   if($('mPhase').dataset.kind!==s.kind+s.rep){$('mPhase').dataset.kind=s.kind+s.rep;$('mPhase').className='mapPhase '+s.kind}$('mPhaseTxt').textContent=txt;$('mSeg').classList.remove('hide');$('mSeg').textContent='Segment '+(s.dist/1000).toFixed(2)+' km'}else{$('mPhase').classList.add('hide');$('mSeg').classList.add('hide')}
  $('mPause').textContent=W.paused?'RESUME':'PAUSE';$('mPause').style.background=W.paused?'var(--fill)':'';$('mTime').style.opacity=W.paused?.5:1}
-function mapButtons(){const live=W&&!W.done;$('mStart').classList.toggle('hide',!!live);$('mStop').classList.toggle('hide',!live);$('mPause').classList.toggle('hide',!live);$('mBack').classList.toggle('hide',!live);$('mBack').textContent=live&&!W.free?'‹ Timer':'‹ Stats';$('mapCard').classList.toggle('noTabs',!!live);$('mStart').classList.toggle('pulse',!live)}
-$('mFollow').onclick=()=>{M.follow=!M.follow;$('mFollow').classList.toggle('on',M.follow);if(M.follow&&M.me&&M.map)M.map.panTo(M.me.getLatLng())};
+function mapButtons(){const live=W&&!W.done;$('mStart').classList.toggle('hide',!!live);$('mStop').classList.toggle('hide',!live);$('mPause').classList.toggle('hide',!live);$('mBack').classList.toggle('hide',!live);$('mBack').innerHTML=live&&!W.free?ic('back')+'Timer':ic('back')+'Stats';$('mapCard').classList.toggle('noTabs',!!live);$('mStart').classList.toggle('pulse',!live)}
+$('mFollow').onclick=()=>{M.follow=!M.follow;$('mFollow').classList.toggle('on',M.follow);if(M.follow&&M.me&&M.map)mapCenter()};
 $('mStart').onclick=()=>{CUR=S.lastGps||'run';begin(true,CUR)};
 $('mPause').onclick=()=>togglePause();
 $('mStop').onclick=()=>armStop($('mStop'),'SURE?');
@@ -1021,8 +1081,8 @@ function liftLoop(){if(!LW||LW.done)return;const now=Date.now();LW.elapsed+=(now
 function liftStats(L=LW){let sets=0,vol=0;for(const e of L.ex)for(const s of e.sets)if(s.done){sets++;vol+=(+s.kg||0)*(+s.reps||0)}return{sets,vol}}
 function liftRender(){$('liftTime').textContent=fmtT(LW.elapsed);const st=liftStats();$('liftSets').textContent=st.sets;$('liftVol').textContent=st.vol>=10000?(st.vol/1000).toFixed(1)+'t':Math.round(st.vol);$('liftExCount').textContent=LW.ex.length;
  const rb=$('liftRest');if(LW.rest){rb.classList.remove('hide');const rem=Math.max(0,(LW.rest.end-Date.now())/1000);$('liftRestTxt').textContent='Rest '+fmtT(Math.ceil(rem));$('liftRestBar').style.width=(100*rem/LW.rest.total).toFixed(1)+'%'}else rb.classList.add('hide')}
-function renderLiftEx(){$('liftEx').innerHTML=LW.ex.map((e,i)=>'<div class="exCard"><div class="exHead"><b>'+esc(e.name)+'</b><button class="exDel" data-del="'+i+'">✕</button></div><div class="setHead"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>'+
- e.sets.map((s,j)=>'<div class="setRow'+(s.done?' done':'')+'"><span class="num">'+(j+1)+'</span><input type="number" inputmode="decimal" step="0.5" data-i="'+i+'" data-j="'+j+'" data-f="kg" value="'+esc(s.kg)+'" placeholder="–"><input type="number" inputmode="numeric" data-i="'+i+'" data-j="'+j+'" data-f="reps" value="'+esc(s.reps)+'" placeholder="–"><button class="setDone" data-i="'+i+'" data-j="'+j+'">'+(s.done?'✓':'')+'</button></div>').join('')+
+function renderLiftEx(){$('liftEx').innerHTML=LW.ex.map((e,i)=>'<div class="exCard"><div class="exHead"><b>'+esc(e.name)+'</b><button class="exDel" data-del="'+i+'" aria-label="Remove exercise">'+ic('x')+'</button></div><div class="setHead"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>'+
+ e.sets.map((s,j)=>'<div class="setRow'+(s.done?' done':'')+'"><span class="num">'+(j+1)+'</span><input type="number" inputmode="decimal" step="0.5" data-i="'+i+'" data-j="'+j+'" data-f="kg" value="'+esc(s.kg)+'" placeholder="–"><input type="number" inputmode="numeric" data-i="'+i+'" data-j="'+j+'" data-f="reps" value="'+esc(s.reps)+'" placeholder="–"><button class="setDone" data-i="'+i+'" data-j="'+j+'">'+(s.done?ic('check'):'')+'</button></div>').join('')+
  '<button class="addSet" data-add="'+i+'">+ Add set</button></div>').join('')}
 $('liftEx').addEventListener('input',e=>{const t=e.target;if(t.dataset.f){LW.ex[+t.dataset.i].sets[+t.dataset.j][t.dataset.f]=t.value;saveLive()}});
 $('liftEx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!LW)return;
@@ -1055,7 +1115,7 @@ function calories(r){const A=act(r.act);const w=S.weight||70;const h=(r.moving||
  if(r.gps&&r.dist>0&&(r.act==='run'||r.act==='walk')){const rs=r.segs.filter(s=>s.kind==='run'),rd=rs.reduce((a,s)=>a+s.dist,0),wd=r.dist-rd;return w*(rd/1000*(r.act==='run'?1.0:0.53)+wd/1000*0.53)}
  return A.met*w*h}
 function showSummary(r){viewing=r;show('summary');const A=act(r.act);const met=metricOf(r.act);const str=r.type==='strength',free=r.type==='run';
- $('sumIcon').textContent=A.icon;$('sumTitle').textContent=A.name+(str&&r.tpl?' · '+r.tpl:free?'':' · intervals');
+ $('sumIcon').innerHTML=A.icon;$('sumTitle').textContent=A.name+(str&&r.tpl?' · '+r.tpl:free?'':' · intervals');
  const d=new Date(r.date);$('sumDate').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+(A.kind==='gps'&&!r.gps?' · no GPS':'');
  const km=r.dist/1000;const runSegs=r.segs.filter(s=>s.kind==='run'),walkSegs=r.segs.filter(s=>s.kind!=='run');const rd=runSegs.reduce((a,s)=>a+s.dist,0),rt=runSegs.reduce((a,s)=>a+s.sec,0),wd=walkSegs.reduce((a,s)=>a+s.dist,0);
  $('hCal').textContent=Math.round(calories(r));$('hElapsed').textContent=fmtT(r.elapsed);$('hElev').textContent=r.elev||0;$('statElev').classList.toggle('hide',met==='none'||met==='swim');
@@ -1185,12 +1245,17 @@ $('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.
  renderHistory();renderHome();renderProfile();$('bkNote').textContent=`Imported ${added} new session${added===1?'':'s'} (${runs.length-added} already here)${tAdded?', '+tAdded+' templates':''}. Total: ${HIST.length}.`}catch(err){$('bkNote').textContent='That file isn\'t a run-tracker backup.'}};
 
 // ---------- navigation ----------
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));const live=(W&&!W.done)||(LW&&!LW.done);const tabbed=['home','map','history'].includes(id)&&!live;$('tabs').classList.toggle('hide',!tabbed);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));window.scrollTo(0,0);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));const live=(W&&!W.done)||(LW&&!LW.done);const tabbed=['home','map','history'].includes(id)&&!live;$('tabs').classList.toggle('hide',!tabbed);document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===id);if(b.dataset.t===id)$('tabs').style.setProperty('--i',['home','map','history'].indexOf(id))});window.scrollTo(0,0);
  if(id==='home')renderHome();if(id==='history')renderHistory();
- if(id==='map'){mapInit();mapButtons();mapRender();setTimeout(()=>{if(M.map){M.map.invalidateSize();if(M.me&&M.follow)M.map.panTo(M.me.getLatLng())}},60)}}
+ if(id==='map'){mapInit();mapButtons();mapRender();setTimeout(()=>{if(M.map){M.map.invalidateSize();if(M.me&&M.follow)mapCenter()}},60)}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show(b.dataset.t)});
 renderProfile();gpsLabel();
 const READY=boot();
+// ---------- intro ----------
+(function(){const el=$('intro'),b=document.body;if(DRAFT||matchMedia('(prefers-reduced-motion:reduce)').matches){el.remove();return} // unfinished workout: get straight to Resume
+ b.classList.add('intro');let done=false;
+ const end=()=>{if(done)return;done=true;b.classList.remove('intro');el.classList.add('out');setTimeout(()=>el.remove(),380);READY.then(()=>{if($('home').classList.contains('on'))renderHome()})};
+ el.onclick=end;setTimeout(end,1450)})();
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?.(d=>{if(d&&d.S){Object.assign(S,d.S);renderProfile();renderHome()}});
 </script>
