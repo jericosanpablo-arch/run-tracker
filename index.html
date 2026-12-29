@@ -7,8 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Stride">
-<meta name="theme-color" content="#0d0e13">
+<meta name="theme-color" content="#08090b">
 <title>Stride</title>
+<link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="claude:search" content="A phone training app in the style of a modern fitness tracker: dark glass interface, orange accents, rounded cards. The Start tab greets you by name with your photo, shows a weekly progress ring, a grid of activities (run, walk, ride, hike, weight training, HIIT, swim, yoga, workout) and a featured workout. Each activity has a Record button for free logging plus editable workout templates. GPS activities show a live map, distance and pace or speed; interval templates give voice-coached work and rest phases; weight training has a set-by-set logger with kg, reps, rest timer and volume. Sessions end with a summary, splits, route map and a shareable Instagram card, and sit in a history with day, week and month stats and backup export. Also called a run tracker, workout logger, interval timer, lifting log.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ff8450%22/%3E%3Cstop offset=%221%22 stop-color=%22%23cf3f0e%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22120%22 height=%22120%22 rx=%2228%22 fill=%22url(%23g)%22/%3E%3Cg transform=%22translate(60 60) scale(0.86) skewX(-10) translate(-59.5 -60)%22 fill=%22none%22 stroke-width=%229.8%22 stroke-linecap=%22round%22%3E%3Cpath stroke=%22%23fff%22 d=%22M88 23H52a22 22 0 0 0 0 44h16a8 8 0 0 1 0 16H30%22/%3E%3Cpath stroke=%22%23fff%22 d=%22M84 37H52a8 8 0 0 0 0 16h16a22 22 0 0 1 0 44H34%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -19,16 +20,16 @@
 <style>
 :root{color-scheme:dark;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
 /* surfaces: card = glass panel, inset = wells inside a panel, float = blurred glass over moving content, dark = secondary buttons */
---bg:#0d0e13;--card:linear-gradient(160deg,rgba(255,255,255,.115),rgba(255,255,255,.05));--inset:rgba(255,255,255,.09);--float:rgba(24,25,33,.78);--dark:rgba(255,255,255,.16);--line:rgba(255,255,255,.1);
---text:#f6f6f8;--muted:#b0b4bf;
+--bg:#08090b;--card:linear-gradient(160deg,rgba(255,255,255,.115),rgba(255,255,255,.05));--inset:rgba(255,255,255,.09);--float:rgba(24,25,33,.78);--dark:rgba(255,255,255,.16);--line:rgba(255,255,255,.1);
+--text:#f6f6f8;--muted:#b3b8c2;
 /* accent: decoration only. fill: behind white text. ink: orange text */
---accent:#ee6a3b;--fill:#d14412;--ink:#ff9468;--accent2:rgba(238,106,59,.2);
---run:#22c55e;--walk:#3b82f6;--warm:#f59e0b;--bad:#ff8a8d;--badfill:#d21e24;--tab:76px;--r:26px;
+--accent:#ff6a2b;--on:#170600;--volt:#d6ff3d;--fill:#ff5c1a;--ink:#ff8d57;--accent2:rgba(255,106,43,.2);
+--run:#2bdc7c;--walk:#4a9dff;--warm:#ffb224;--bad:#ff8a8d;--badfill:#d21e24;--tab:76px;--r:26px;
 --sh:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.07),0 10px 28px rgba(0,0,0,.28)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 input,textarea{-webkit-user-select:text;user-select:text}
 html{background:var(--bg)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 46% at 100% 0%,rgba(238,106,59,.34),transparent 72%),radial-gradient(80% 40% at 0% 58%,rgba(238,106,59,.13),transparent 70%),radial-gradient(90% 44% at 80% 108%,rgba(96,110,160,.24),transparent 72%)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 46% at 100% 0%,rgba(255,106,43,.34),transparent 72%),radial-gradient(80% 40% at 0% 58%,rgba(255,106,43,.13),transparent 70%),radial-gradient(90% 44% at 80% 108%,rgba(96,110,160,.24),transparent 72%)}
 html,body{margin:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;height:100%;overscroll-behavior:none}
 .num{font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
@@ -38,22 +39,22 @@ h1{font-size:26px;margin:6px 0 14px;font-weight:800;letter-spacing:-.02em}
 h2{font-size:15px;font-weight:700;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:center}
 h2 small{font-size:13px;color:var(--ink);font-weight:600}
 .card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
-.btn{display:block;width:100%;padding:16px;border-radius:18px;font-weight:700;font-size:16px;text-align:center;background:var(--fill);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(0,0,0,.3)}
+.btn{display:block;width:100%;padding:16px;border-radius:18px;font-weight:700;font-size:17px;text-align:center;background:var(--fill);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(0,0,0,.3)}
 .btn.ghost{background:var(--card);color:var(--text);box-shadow:var(--sh)}
 .btn.dark{background:var(--dark);color:#fff;box-shadow:none}
 .btn.danger{background:rgba(229,72,77,.18);color:var(--bad);box-shadow:none}
 .hide{display:none!important}
-.lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.back{white-space:nowrap;color:var(--ink);font-weight:600;font-size:16px;padding:0 0 8px}
-.plan{font-size:14px;color:var(--muted);line-height:1.5}
+.lbl{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.back{white-space:nowrap;color:var(--ink);font-weight:600;font-size:17px;padding:0 0 8px}
+.plan{font-size:15px;color:var(--muted);line-height:1.5}
 .plan b{color:var(--text)}
 .ss{display:flex;gap:10px}.ss .btn{flex:1}
-input[type=text],input[type=number]{padding:11px 12px;border-radius:14px;border:0;background:var(--inset);color:var(--text);font:inherit;font-size:16px}
+input[type=text],input[type=number]{padding:11px 12px;border-radius:14px;border:0;background:var(--inset);color:var(--text);font:inherit;font-size:17px}
 input[type=number]{width:88px;text-align:center}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row label{font-size:15px;font-weight:500}
-.row small{display:block;color:var(--muted);font-size:12px;margin-top:2px;font-weight:400}
+.row small{display:block;color:var(--muted);font-size:13px;margin-top:2px;font-weight:400}
 .stepper{display:flex;align-items:center;border-radius:14px;overflow:hidden;background:var(--inset)}
 .stepper button{width:40px;height:40px;font-size:20px;color:var(--text)}
 .stepper .val{min-width:72px;text-align:center;font-weight:700;font-size:15px}
@@ -67,7 +68,7 @@ input[type=number]{width:88px;text-align:center}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .icbtn{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;flex:none}
 .icbtn svg{width:22px;height:22px;fill:none;stroke:var(--text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#toast{position:fixed;left:50%;bottom:calc(var(--tab) + var(--sab) + 20px);transform:translateX(-50%);background:var(--float);box-shadow:var(--sh);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(var(--tab) + var(--sab) + 20px);transform:translateX(-50%);background:var(--float);box-shadow:var(--sh);color:#fff;padding:11px 18px;border-radius:999px;font-size:15px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 @keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -90,50 +91,50 @@ input[type=number]{width:88px;text-align:center}
 <style>
 .hello{display:flex;align-items:center;gap:12px;padding:2px 0 14px}
 .hello .t{flex:1}
-.hello .t small{display:block;color:var(--muted);font-size:14px}
-.hello .t b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.hello .t small{display:block;color:var(--muted);font-size:15px}
+.hello .t b{font-size:20px;font-weight:800;letter-spacing:-.02em}
 .prog{display:flex;align-items:center;gap:16px}
 .prog .t{flex:1}
 .prog .t small{color:var(--muted);font-size:13px}
 .prog .t b{display:block;font-size:20px;font-weight:800;margin:2px 0}
-.prog .meta{font-size:12px;color:var(--muted)}
+.prog .meta{font-size:13px;color:var(--muted)}
 .prog .meta span{margin-right:10px}
 .ring{width:92px;height:92px;position:relative;flex:none}
 .ring svg{width:92px;height:92px;transform:rotate(-90deg)}
-.ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
 .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .act{background:var(--card);border-radius:20px;padding:14px 6px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:var(--sh)}
 .act .ic{width:48px;height:48px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:24px}
-.act b{font-size:12px;font-weight:600}
+.act b{font-size:13px;font-weight:600}
 .act:active{transform:scale(.97)}
 .hero{background:var(--fill);color:#fff;border-radius:var(--r);padding:20px;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(0,0,0,.3);text-align:left;width:100%}
 .hero .bigic{position:absolute;right:-6px;bottom:-14px;font-size:110px;opacity:.22;line-height:1}
-.hero h3{margin:0 0 10px;font-size:24px;font-weight:800;line-height:1.15;max-width:75%}
+.hero h3{margin:0 0 10px;font-size:26px;font-weight:800;line-height:1.15;max-width:75%}
 .hero .m{font-size:13px;display:flex;flex-direction:column;gap:4px}
 .hero .arrow{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;background:#fff3;display:flex;align-items:center;justify-content:center;font-size:18px}
 .recent{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
 .recent:last-child{border-bottom:0}
 .recent .ic{width:40px;height:40px;border-radius:14px;background:var(--inset);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
 .recent .t{flex:1;min-width:0}
-.recent b{display:block;font-size:15px}.recent span{font-size:12px;color:var(--muted)}
+.recent b{display:block;font-size:15px}.recent span{font-size:13px;color:var(--muted)}
 .recent .r{text-align:right}
 .notice{margin-bottom:14px}
 .notice>b{display:block;font-size:17px;margin-bottom:4px}
 .notice .ss{margin-top:12px;gap:8px}
-.notice .btn{padding:12px 8px;font-size:14px;box-shadow:none}
+.notice .btn{padding:12px 8px;font-size:15px;box-shadow:none}
 .notice .btn.ghost{background:var(--inset)}
 </style>
 <style>
 .i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em;flex:none}
 /* intro: about 1.8 s. The 2.6 s fallback hides it even if the script never runs */
-#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(70% 45% at 50% 46%,rgba(238,106,59,.22),transparent 75%),var(--bg);animation:introOut .35s 2.6s ease-in forwards}
+#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(70% 45% at 50% 46%,rgba(255,106,43,.22),transparent 75%),var(--bg);animation:introOut .35s 2.6s ease-in forwards}
 #intro.out{animation:introOut .35s cubic-bezier(.4,0,1,1) forwards}
 #intro .logo{width:132px;height:132px;overflow:visible}
 #intro .logo path{fill:none;stroke-width:9.8;stroke-linecap:round}
 #intro .trk{stroke:rgba(255,255,255,.06)}
 /* the two lanes race from bottom left to top right */
 #intro .l1,#intro .l2{stroke-dasharray:1 2;animation:introDraw .85s cubic-bezier(.45,0,.1,1) both}
-#intro .l1{stroke:#ff7440}#intro .l2{stroke:#fff;animation-delay:.14s}
+#intro .l1{stroke:#ff5c1a}#intro .l2{stroke:#fff;animation-delay:.14s}
 #intro .word{font-size:34px;font-weight:700;letter-spacing:-.03em;animation:introWord .5s .66s cubic-bezier(.16,1,.3,1) both}
 #intro.out .logo{transform:scale(1.18);transition:transform .35s cubic-bezier(.4,0,1,1)}
 @keyframes introDraw{from{stroke-dashoffset:-1;opacity:0}15%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
@@ -147,8 +148,8 @@ input[type=number]{width:88px;text-align:center}
 <section id="home" class="screen on">
   <div class="hello">
     <div class="avatar" id="homeAvatar">J</div>
-    <div class="t"><small>Hello</small><b id="homeName">there</b></div>
-    <button class="icbtn" id="homeProfile" aria-label="Profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></button>
+    <div class="t"><small id="homeHi">Hello</small><b id="homeName">there</b></div>
+    <button class="icbtn" id="homeProfile" aria-label="Profile and settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </div>
 
   <div class="card notice hide" id="draftCard">
@@ -160,12 +161,18 @@ input[type=number]{width:88px;text-align:center}
     <div class="ss"><button class="btn" id="fullGo">Go to backup</button></div>
   </div>
 
-  <div class="card prog">
-    <div class="t"><small>This week</small><b id="wkTitle">0 of 4 sessions</b><div class="meta"><span id="wkKm">0.0 km</span><span id="wkTime">0:00</span><span id="wkDays"></span></div></div>
-    <div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="38" stroke="rgba(255,255,255,.12)" stroke-width="10" fill="none"/><circle id="ringArc" cx="46" cy="46" r="38" stroke="var(--accent)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)"/></svg><div class="pct" id="ringPct">0%</div></div>
+  <button class="last" id="lastCard">
+    <svg class="lastRoute" id="lastRoute" viewBox="0 0 300 170" aria-hidden="true"></svg>
+    <span class="lastName" id="lastName">Ready when you are</span>
+    <span class="lastRow"><span class="big num"><span class="fade" id="lastBig">Start</span><small id="lastUnit"></small></span><span class="side num" id="lastSide"></span></span>
+  </button>
+  <h2>This week</h2>
+  <div class="duo">
+    <button class="aura a-moss orb" id="wkOrb"><span class="cap">Sessions</span><span class="big num"><span class="fade" id="wkCount">0</span><small id="wkGoal">of 4</small></span><svg class="dots" id="wkDots" viewBox="0 0 120 44" aria-hidden="true"></svg></button>
+    <button class="aura" id="wkDist"><span class="cap">Distance</span><span class="big num"><span class="fade" id="wkKm">0.0</span><small>km</small></span><svg class="scale" viewBox="0 0 120 16" aria-hidden="true"><path d="M2 12H118" stroke="#fff" stroke-opacity=".55" stroke-width="1"/><path id="wkMark" d="M-4 2h8l-4 9z" fill="#d6ff3d"/></svg><span class="cap2" id="wkNote"></span></button>
   </div>
 
-  <h2>Activities</h2>
+  <h2>Start an activity</h2>
   <div class="acts" id="acts"></div>
 
   <h2>Featured workout</h2>
@@ -179,14 +186,14 @@ input[type=number]{width:88px;text-align:center}
 <style>
 .pfTop{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 16px}
 .pfTop .avatar{width:108px;height:108px;font-size:40px;box-shadow:var(--sh)}
-.pfTop label.btn{width:auto;padding:10px 18px;font-size:14px;display:inline-block}
+.pfTop label.btn{width:auto;padding:10px 18px;font-size:15px;display:inline-block}
 </style>
 <section id="profile" class="screen">
   <button class="back" id="pfBack"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
   <h1 style="margin-top:0">Profile</h1>
   <div class="pfTop">
     <div class="avatar" id="pfAvatar">J</div>
-    <div class="ss" style="width:auto"><label class="btn ghost" style="padding:10px 16px;font-size:14px;cursor:pointer">Change photo<input type="file" id="pfPhoto" accept="image/*" style="display:none"></label><button class="btn ghost hide" id="pfRemove" style="padding:10px 16px;font-size:14px;width:auto">Remove</button></div>
+    <div class="ss" style="width:auto"><label class="btn ghost" style="padding:10px 16px;font-size:15px;cursor:pointer">Change photo<input type="file" id="pfPhoto" accept="image/*" style="display:none"></label><button class="btn ghost hide" id="pfRemove" style="padding:10px 16px;font-size:15px;width:auto">Remove</button></div>
   </div>
   <div class="card">
     <div class="row"><label>Name</label><input type="text" id="pfName" placeholder="Your name" style="width:170px"></div>
@@ -204,12 +211,12 @@ input[type=number]{width:88px;text-align:center}
 <style>
 .actHero{display:flex;align-items:center;gap:14px;padding:2px 0 14px}
 .actHero .ic{width:64px;height:64px;border-radius:22px;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:34px;flex:none}
-.actHero h1{margin:0;font-size:24px}
+.actHero h1{margin:0;font-size:26px}
 .actHero .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .tplRow{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
 .tplRow:last-child{border-bottom:0}
 .tplRow .main{flex:1;text-align:left;min-width:0}
-.tplRow b{display:block;font-size:15px}.tplRow span{font-size:12px;color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tplRow b{display:block;font-size:15px}.tplRow span{font-size:13px;color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tplRow .edit{background:var(--inset);border-radius:999px;padding:9px 12px;font-size:13px;font-weight:600;flex:none}
 .tplRow .go{background:var(--dark);color:#fff;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:700;flex:none}
 </style>
@@ -265,7 +272,7 @@ input[type=number]{width:88px;text-align:center}
   <div style="height:16px"></div>
   <div class="ss"><button class="btn ghost" id="saveTplBtn">Save template</button><button class="btn" id="startBtn">Start now</button></div>
   <div style="height:10px"></div>
-  <button class="btn danger hide" id="delTplBtn" style="font-size:14px;padding:12px">Delete template</button>
+  <button class="btn danger hide" id="delTplBtn" style="font-size:15px;padding:12px">Delete template</button>
 </section>
 
 <!-- ============ TEMPLATE EDITOR (strength) ============ -->
@@ -274,10 +281,10 @@ input[type=number]{width:88px;text-align:center}
 .teRow:last-child{border-bottom:0}
 .teRow input[type=text]{min-width:0;width:100%;padding:10px;font-size:15px}
 .mini{display:flex;align-items:center;background:var(--inset);border-radius:12px}
-.mini button{width:28px;height:38px;font-size:16px}
-.mini span{min-width:44px;text-align:center;font-size:11px;color:var(--muted);line-height:1.1}
-.mini span b{display:block;color:var(--text);font-size:14px}
-.teX{color:var(--muted);font-size:16px;text-align:center}
+.mini button{width:28px;height:38px;font-size:17px}
+.mini span{min-width:44px;text-align:center;font-size:13px;color:var(--muted);line-height:1.1}
+.mini span b{display:block;color:var(--text);font-size:15px}
+.teX{color:var(--muted);font-size:17px;text-align:center}
 </style>
 <section id="tplEdit" class="screen">
   <button class="back" id="teBack"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
@@ -288,7 +295,7 @@ input[type=number]{width:88px;text-align:center}
   <div style="height:16px"></div>
   <button class="btn" id="teSave">Save template</button>
   <div style="height:10px"></div>
-  <button class="btn danger hide" id="teDel" style="font-size:14px;padding:12px">Delete template</button>
+  <button class="btn danger hide" id="teDel" style="font-size:15px;padding:12px">Delete template</button>
 </section>
 <datalist id="exList"></datalist>
 
@@ -297,8 +304,8 @@ input[type=number]{width:88px;text-align:center}
 #record{display:none;flex-direction:column;text-align:center;padding-bottom:calc(var(--sab) + 20px)}
 #record.on{display:flex}
 .rtop{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:0 0 8px}
-.rtop .ttl{font-weight:800;font-size:18px}
-.gpspill{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:6px 10px;box-shadow:var(--sh)}
+.rtop .ttl{font-weight:800;font-size:17px}
+.gpspill{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:6px 10px;box-shadow:var(--sh)}
 .gpspill i{width:8px;height:8px;border-radius:50%;background:#c4c7cf;flex:none}
 .gpspill.good i{background:var(--run)}.gpspill.fair i{background:var(--warm)}.gpspill.bad i{background:#ff5a5f}
 .rmain{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:10px 0}
@@ -308,22 +315,22 @@ input[type=number]{width:88px;text-align:center}
 .rgrid .v{font-size:min(13vw,52px)}
 .sm3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .sm3 .bigstat{padding:12px 6px}
-.sm3 .v{font-size:22px;font-weight:800}
+.sm3 .v{font-size:20px;font-weight:800}
 .alert .v{color:var(--bad)}
 #record.nogps .gpsOnly{display:none}
 .rctl{display:flex;justify-content:center;align-items:center;gap:22px;padding:14px 0 6px}
 .round{width:104px;height:104px;border-radius:50%;background:var(--fill);color:#fff;font-weight:800;font-size:17px;letter-spacing:.06em;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(0,0,0,.3);transition:transform .1s}
 .round:active{transform:scale(.96)}
 .round{position:relative}
-.round.pulse::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid rgba(238,106,59,.55);animation:pulse 1.8s ease-out infinite;pointer-events:none}
-.round.sm{width:80px;height:80px;font-size:14px;box-shadow:none}
+.round.pulse::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid rgba(255,106,43,.55);animation:pulse 1.8s ease-out infinite;pointer-events:none}
+.round.sm{width:80px;height:80px;font-size:15px;box-shadow:none}
 .round.grey{background:var(--dark)}
 .round.red{background:var(--badfill)}
 .rmode{font-size:13px;color:var(--muted);margin-top:4px}
 .lapBtn{background:var(--dark);color:#fff;border-radius:999px;padding:12px 22px;font-weight:700;font-size:15px}
 </style>
 <section id="record" class="screen">
-  <div class="rtop"><button class="back" id="recBack" style="padding:0"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button><div class="ttl" id="rTitle">Run</div><div style="display:flex;gap:6px;align-items:center"><div class="gpspill" id="gpsPillR"><i></i><span>GPS</span></div><button class="mapBtn hide" id="rMapBtn" style="padding:7px 10px;font-size:12px"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg> Map</button></div></div>
+  <div class="rtop"><button class="back" id="recBack" style="padding:0"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button><div class="ttl" id="rTitle">Run</div><div style="display:flex;gap:6px;align-items:center"><div class="gpspill" id="gpsPillR"><i></i><span>GPS</span></div><button class="mapBtn hide" id="rMapBtn" style="padding:7px 10px;font-size:13px"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg> Map</button></div></div>
   <div class="rmain">
     <div class="bigstat"><div class="lbl">Time</div><div class="v num" id="rTime">0:00</div></div>
     <div class="rgrid gpsOnly">
@@ -333,14 +340,14 @@ input[type=number]{width:88px;text-align:center}
     <div class="sm3 gpsOnly">
       <div class="bigstat" id="rPaceBox"><div class="lbl" id="rPaceLbl">Pace</div><div class="v num" id="rPace">–:––</div></div>
       <div class="bigstat"><div class="lbl" id="rLastKmLbl">Last km</div><div class="v num" id="rLastKm">–:––</div></div>
-      <div class="bigstat"><div class="lbl">Elev m</div><div class="v num" id="rElev">0</div></div>
+      <div class="bigstat"><div class="lbl">Climb m</div><div class="v num" id="rElev">0</div></div>
     </div>
     <div class="hide" id="swimRow"><button class="lapBtn" id="rLap">+ Lap</button><div class="rmode" id="rLapsTxt">0 laps · 0 m</div></div>
   </div>
-  <div class="rctl" id="rIdle"><button class="round pulse" id="rStart">START</button></div>
+  <div class="rctl" id="rIdle"><button class="round pulse" id="rStart">Start</button></div>
   <div class="rctl hide" id="rLive">
-    <button class="round sm red" id="rStop">FINISH</button>
-    <button class="round sm grey" id="rPause">PAUSE</button>
+    <button class="round sm red" id="rStop">Finish</button>
+    <button class="round sm grey" id="rPause">Pause</button>
   </div>
   <div class="rmode" id="rModeTxt"></div>
 </section>
@@ -358,21 +365,21 @@ input[type=number]{width:88px;text-align:center}
 #mLook{width:44px;height:44px;padding:0;justify-content:center;font-size:17px}#mFollow{height:44px}
 #map.light #livemap{background:#f3f4f5}
 #map.light,body:has(#map.on.light) .tabs{--float:rgba(22,23,30,.93)}
-.meDot{width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 2px rgba(238,106,59,.35);position:relative}
+.meDot{width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 2px rgba(255,106,43,.35);position:relative}
 .meDot::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--accent);animation:pulse 1.6s ease-out infinite}
 .mapTop{position:absolute;left:0;right:0;top:0;padding:calc(var(--sat) + 10px) 12px 10px;z-index:500;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .mapTop *{pointer-events:auto}
 .mapBtn{background:var(--card);color:var(--text);border-radius:999px;padding:10px 12px;font-weight:700;font-size:13px;box-shadow:var(--sh)}
 .mapBtn.on{background:var(--fill);color:#fff}
 .mapPhase{position:absolute;left:12px;right:12px;top:calc(var(--sat) + 64px);z-index:500;text-align:center;pointer-events:none}
-.mapPhase span{display:inline-block;padding:9px 18px;border-radius:999px;font-weight:800;letter-spacing:.08em;font-size:14px;background:var(--card);box-shadow:var(--sh);animation:pop .4s}
-.mapPhase.run span{background:#178640;color:#fff}.mapPhase.walk span{background:#2563eb;color:#fff}.mapPhase.warm span,.mapPhase.cool span{background:#b45309;color:#fff}
+.mapPhase span{display:inline-block;padding:9px 18px;border-radius:999px;font-weight:800;letter-spacing:.08em;font-size:15px;background:var(--card);box-shadow:var(--sh);animation:pop .4s}
+.mapPhase.run span{background:#0c7f42;color:#fff}.mapPhase.walk span{background:#2563eb;color:#fff}.mapPhase.warm span,.mapPhase.cool span{background:#b45309;color:#fff}
 .mapNote{position:absolute;left:0;right:0;top:calc(var(--sat) + 70px);text-align:center;font-size:13px;width:max-content;max-width:calc(100% - 40px);margin:0 auto;padding:9px 14px;border-radius:999px;background:var(--float);box-shadow:var(--sh);z-index:400;pointer-events:none}
 .mapCard{position:absolute;left:10px;right:10px;bottom:calc(var(--tab) + var(--sab) + 10px);z-index:500;background:var(--float);border-radius:28px;padding:6px 18px 14px;box-shadow:var(--sh);overflow:hidden;touch-action:none;cursor:grab;transition:bottom .25s ease,height .38s cubic-bezier(.16,1,.3,1)}
 .mapCard.drag{transition:none;cursor:grabbing}.mapCard.drag #mcFull,.mapCard.drag #mcMini{transition:none}
 #mcFull,#mcMini{transition:opacity .25s ease}
 #mcMini{position:absolute;left:18px;right:18px;top:20px;margin:0;opacity:0;pointer-events:none}
-#mcMini .v{font-size:25px}
+#mcMini .v{font-size:26px}
 .mapCard.noTabs{bottom:calc(var(--sab) + 10px)}
 .mapHandle{position:relative;display:block;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:4px auto 8px}
 .mcBig{text-align:center}
@@ -380,7 +387,7 @@ input[type=number]{width:88px;text-align:center}
 .mcRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;text-align:center}
 .mcRow .v{font-size:26px;font-weight:800;line-height:1.1}
 .mcRow.alert .pc .v{color:var(--bad)}
-.mcSmall{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--muted);margin-top:8px;font-weight:600}
+.mcSmall{display:flex;justify-content:center;gap:16px;font-size:13px;color:var(--muted);margin-top:8px;font-weight:600}
 .mapHandle::after{content:"";position:absolute;inset:-14px -40px}
 .mapBottom .round.pulse::before{animation-name:pulseSm}
 @keyframes pulseSm{0%{transform:scale(.95);opacity:.9}100%{transform:scale(1.2);opacity:0}}
@@ -388,27 +395,28 @@ input[type=number]{width:88px;text-align:center}
 </style>
 <section id="map" class="screen">
   <div id="livemap"></div>
-  <div class="mapNote" id="mapNote">Press START to see your position and route here.</div>
+  <div class="mapNote" id="mapNote">Tap Start to see your route here.</div>
+  <div class="mapGlow" aria-hidden="true"></div>
   <div class="mapTop">
-    <div style="display:flex;gap:8px;align-items:center"><button class="mapBtn hide" id="mBack"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Stats</button><span class="gpspill" id="gpsPillM"><i></i><span>GPS</span></span></div>
-    <button class="mapBtn on" id="mFollow"><svg class="i" aria-hidden="true"><use href="#i-locate"/></svg> Follow</button>
-    <button class="mapBtn" id="mLook" aria-label="Switch to light map"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></button>
+    <div class="hello"><button class="mapBtn hide" id="mBack"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Stats</button><div class="avatar" id="mapAvatar"></div><div class="t"><span class="gpspill" id="gpsPillM"><i></i><span>GPS</span></span><h1 id="mTitle">Map</h1></div></div>
+    <button class="icbtn mapBtn on" id="mFollow" aria-label="Follow my position"><svg class="i" aria-hidden="true"><use href="#i-locate"/></svg></button>
+    <button class="icbtn mapBtn" id="mLook" aria-label="Switch to light map"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></button>
   </div>
   <div class="mapPhase hide" id="mPhase"><span id="mPhaseTxt">RUN</span></div>
   <div class="mapCard" id="mapCard">
     <div class="mapHandle" id="mapHandle" role="slider" tabindex="0" aria-label="Stats card size" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1" aria-valuetext="Open"></div>
     <div id="mcFull">
-    <div class="mcBig"><div class="lbl">Time</div><div class="v num" id="mTime">0:00</div></div>
+    <div class="lbl">Time</div>
+    <div class="lastRow"><div class="mcBig"><div class="v num" id="mTime">0:00</div></div><div class="side num"><span id="mElev">↑ 0 m</span><span id="mLast">Last km –:––</span><span id="mSeg" class="hide"></span></div></div>
     <div class="mcRow" id="mcRow">
-      <div><div class="lbl">Distance km</div><div class="v num" id="mDist">0.00</div></div>
+      <div class="volt"><div class="lbl">Distance km</div><div class="v num" id="mDist">0.00</div></div>
       <div class="pc"><div class="lbl" id="mPaceLbl">Pace</div><div class="v num" id="mPace">–:––</div></div>
       <div><div class="lbl" id="mAvgLbl">Avg pace</div><div class="v num" id="mAvg">–:––</div></div>
     </div>
-    <div class="mcSmall"><span id="mElev">↑ 0 m</span><span id="mLast">Last km –:––</span><span id="mSeg" class="hide"></span></div>
     <div class="mapBottom" id="mapBottom">
-      <button class="round pulse" id="mStart">START</button>
-      <button class="round sm red hide" id="mStop">FINISH</button>
-      <button class="round sm grey hide" id="mPause">PAUSE</button>
+      <button class="btn" id="mStart">Start run</button>
+      <button class="btn dark hide" id="mPause">Pause</button>
+      <button class="btn stop hide" id="mStop">Finish</button>
     </div>
     </div>
     <div class="mcRow" id="mcMini" aria-hidden="true">
@@ -424,7 +432,7 @@ input[type=number]{width:88px;text-align:center}
 #work{display:none;flex-direction:column;padding-bottom:calc(var(--sab) + 16px)}
 #work.on{display:flex}
 .phase{border-radius:28px;padding:22px 16px 18px;text-align:center;transition:background .3s;flex:1;display:flex;flex-direction:column;justify-content:center;color:#fff;box-shadow:var(--sh)}
-.phase.run{background:linear-gradient(180deg,#178640,#126b33)}
+.phase.run{background:linear-gradient(180deg,#0c7f42,#126b33)}
 .phase.walk{background:linear-gradient(180deg,#2563eb,#1d4fc4)}
 .phase.warm,.phase.cool{background:linear-gradient(180deg,#b45309,#964407)}
 .phase .plbl{font-size:15px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
@@ -437,8 +445,8 @@ input[type=number]{width:88px;text-align:center}
 .bar i{display:block;height:100%;background:white;width:0;border-radius:3px;transition:width .5s linear}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .stat{background:var(--card);border-radius:18px;padding:12px 8px;text-align:center;box-shadow:var(--sh)}
-.stat b{display:block;font-size:22px;font-weight:800}
-.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;font-weight:700}
+.stat b{display:block;font-size:20px;font-weight:800}
+.stat span{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;font-weight:700}
 @media(max-width:340px){.stat{padding:12px 3px}.stat span{letter-spacing:0}}
 .stats .stat.alert b{color:var(--bad)}
 .ctrls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
@@ -461,7 +469,7 @@ input[type=number]{width:88px;text-align:center}
     <div class="stat"><b class="num" id="sRep">0/0</b><span>round</span></div>
     <div class="stat gpsOnly"><b class="num" id="sSegDist">0.00</b><span>segment km</span></div>
   </div>
-  <div class="wpill"><span class="gpspill" id="gpsPillW"><i></i><span>GPS</span></span><button class="mapBtn hide" id="wMap" style="padding:7px 12px;font-size:12px"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg> Map</button></div>
+  <div class="wpill"><span class="gpspill" id="gpsPillW"><i></i><span>GPS</span></span><button class="mapBtn hide" id="wMap" style="padding:7px 12px;font-size:13px"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg> Map</button></div>
   <div class="ctrls">
     <button class="btn ghost" id="pauseBtn">Pause</button>
     <button class="btn ghost" id="skipBtn">Skip</button>
@@ -473,7 +481,7 @@ input[type=number]{width:88px;text-align:center}
 <style>
 #lift{padding-bottom:calc(var(--sab) + 20px)}
 .liftTop{display:flex;justify-content:space-between;align-items:center;padding-bottom:6px}
-.liftTop .time{font-size:40px;font-weight:800;letter-spacing:-.04em}
+.liftTop .time{font-size:46px;font-weight:800;letter-spacing:-.04em}
 .liftTop .ttl{font-size:13px;color:var(--muted)}
 .restBar{background:var(--dark);color:#fff;border-radius:18px;padding:12px 14px;margin:10px 0;display:flex;align-items:center;gap:10px}
 .restBar .t{font-weight:800;font-size:20px;min-width:104px}
@@ -481,18 +489,18 @@ input[type=number]{width:88px;text-align:center}
 .restBar button{background:#fff2;border-radius:999px;padding:8px 10px;font-size:13px;font-weight:600}
 .exCard{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:var(--sh)}
 .exHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.exHead b{font-size:16px}
+.exHead b{font-size:17px}
 .exDel{color:var(--muted);padding:4px 8px}
 .setHead,.setRow{display:grid;grid-template-columns:36px 1fr 1fr 48px;gap:8px;align-items:center}
-.setHead span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:4px 0;font-weight:700}
+.setHead span{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:4px 0;font-weight:700}
 .setRow{padding:4px 0}
-.setRow input{width:100%;padding:10px 6px;border-radius:12px;border:0;background:var(--inset);color:var(--text);font:inherit;font-size:16px;text-align:center}
-.setRow.done input{background:rgba(34,197,94,.2);color:#bbf7d0}
-.setDone{height:40px;border-radius:12px;background:var(--inset);color:var(--text);font-weight:800;font-size:18px}
-.setRow.done .setDone{background:#178640;color:#fff}
-.addSet{width:100%;padding:10px;color:var(--ink);font-weight:700;font-size:14px}
+.setRow input{width:100%;padding:10px 6px;border-radius:12px;border:0;background:var(--inset);color:var(--text);font:inherit;font-size:17px;text-align:center}
+.setRow.done input{background:rgba(43,220,124,.2);color:#bbf7d0}
+.setDone{height:40px;border-radius:12px;background:var(--inset);color:var(--text);font-weight:800;font-size:17px}
+.setRow.done .setDone{background:#0c7f42;color:#fff}
+.addSet{width:100%;padding:10px;color:var(--ink);font-weight:700;font-size:15px}
 .addEx{display:flex;gap:8px;margin:6px 0 14px}
-.addEx input{flex:1;padding:12px;border-radius:14px;border:0;background:var(--card);color:var(--text);font:inherit;font-size:16px;box-shadow:var(--sh);min-width:0}
+.addEx input{flex:1;padding:12px;border-radius:14px;border:0;background:var(--card);color:var(--text);font:inherit;font-size:17px;box-shadow:var(--sh);min-width:0}
 .addEx button{background:var(--fill);color:#fff;border-radius:14px;padding:0 16px;font-weight:700}
 </style>
 <section id="lift" class="screen">
@@ -506,20 +514,20 @@ input[type=number]{width:88px;text-align:center}
   <h2>Exercises</h2>
   <div id="liftEx"></div>
   <div class="addEx"><input type="text" id="liftAddName" list="exList" placeholder="Add exercise…"><button id="liftAddBtn">Add</button></div>
-  <div class="ss"><button class="btn ghost" id="liftSaveTpl">Save as template</button><button class="btn danger" id="liftFinish">Finish</button></div>
+  <div class="ss"><button class="btn ghost" id="liftSaveTpl">Save template</button><button class="btn danger" id="liftFinish">Finish</button></div>
   <div class="ss hide" id="liftTplRow" style="margin-top:10px"><input type="text" id="liftTplName" placeholder="Template name" style="flex:1;background:var(--card);box-shadow:var(--sh)"><button class="btn dark" id="liftTplOk" style="width:auto;padding:12px 18px;flex:none">Save</button></div>
 </section>
 
 <!-- ============ SUMMARY ============ -->
 <style>
 .hero3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
-.hero3 .stat b{font-size:22px}
-.splits{width:100%;border-collapse:collapse;font-size:14px}
-.splits th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;text-align:left;padding:6px 4px;font-weight:700}
+.hero3 .stat b{font-size:20px}
+.splits{width:100%;border-collapse:collapse;font-size:15px}
+.splits th{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;text-align:left;padding:6px 4px;font-weight:700}
 .splits td{padding:8px 4px;border-top:1px solid var(--line)}
 .splits .r{text-align:right}
-.splits .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
-.tag.run{background:rgba(34,197,94,.2);color:#86efac}.tag.walk{background:rgba(59,130,246,.24);color:#a9cdff}.tag.warm,.tag.cool{background:rgba(245,158,11,.2);color:#fcd34d}
+.splits .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:700}
+.tag.run{background:rgba(43,220,124,.2);color:#86efac}.tag.walk{background:rgba(74,157,255,.24);color:#a9cdff}.tag.warm,.tag.cool{background:rgba(255,178,36,.2);color:#fcd34d}
 .splits .bar2{height:6px;background:var(--inset);border-radius:3px;overflow:hidden;min-width:60px}
 .splits .bar2 i{display:block;height:100%;background:var(--accent);border-radius:3px}
 svg.chart{width:100%;height:150px;display:block}
@@ -529,7 +537,7 @@ svg.route{width:100%;height:200px;display:block;background:var(--inset);border-r
 .hero1 .v{font-size:72px;font-weight:800;line-height:1;letter-spacing:-.04em}
 .sumHead{display:flex;align-items:center;gap:12px}
 .sumHead .ic{width:48px;height:48px;border-radius:16px;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:24px}
-.sumHead h1{margin:0;font-size:22px}
+.sumHead h1{margin:0;font-size:20px}
 </style>
 <section id="summary" class="screen">
   <button class="back" id="doneBtn"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
@@ -547,7 +555,7 @@ svg.route{width:100%;height:200px;display:block;background:var(--inset);border-r
   </div>
   <div class="hero3" id="heroRow3">
     <div class="stat"><b class="num" id="hElapsed">0:00</b><span>elapsed</span></div>
-    <div class="stat" id="statElev"><b class="num" id="hElev">0</b><span>elev gain m</span></div>
+    <div class="stat" id="statElev"><b class="num" id="hElev">0</b><span>climb m</span></div>
     <div class="stat"><b class="num" id="hCal">0</b><span>kcal est.</span></div>
   </div>
 
@@ -564,7 +572,7 @@ svg.route{width:100%;height:200px;display:block;background:var(--inset);border-r
   <div style="height:16px"></div>
   <div class="ss"><button class="btn ghost" id="copyBtn">Copy summary</button><button class="btn dark" id="doneBtn2">Done</button></div>
   <div style="height:10px"></div>
-  <button class="btn danger" id="delBtn" style="font-size:14px;padding:12px">Delete this session</button>
+  <button class="btn danger" id="delBtn" style="font-size:15px;padding:12px">Delete this session</button>
 </section>
 
 <!-- ============ SHARE SHEET ============ -->
@@ -579,7 +587,7 @@ svg.route{width:100%;height:200px;display:block;background:var(--inset);border-r
 .shRow{display:flex;gap:8px;align-items:center}
 .shRow .lbl{width:58px}
 .shRow .seg{flex:1}
-.shNote{font-size:12px;color:var(--muted);line-height:1.4}
+.shNote{font-size:13px;color:var(--muted);line-height:1.4}
 </style>
 <section id="share">
   <div class="shTop"><h1>Share</h1><button class="back" id="shClose">Close</button></div>
@@ -587,7 +595,7 @@ svg.route{width:100%;height:200px;display:block;background:var(--inset);border-r
   <div class="shOpts">
     <div class="shRow"><span class="lbl">Format</span><div class="seg"><button class="on" data-fmt="story">Story 9:16</button><button data-fmt="square">Post 1:1</button></div></div>
     <div class="shRow"><span class="lbl">Style</span><div class="seg"><button class="on" data-sty="light">Light</button><button data-sty="dark">Dark</button><button data-sty="sticker">Sticker</button><button data-sty="photo">Photo</button></div></div>
-    <div class="shRow hide" id="shPhotoRow"><span class="lbl">Photo</span><label class="btn ghost" style="flex:1;padding:10px;font-size:14px;cursor:pointer">Choose photo<input type="file" id="shPhoto" accept="image/*" style="display:none"></label></div>
+    <div class="shRow hide" id="shPhotoRow"><span class="lbl">Photo</span><label class="btn ghost" style="flex:1;padding:10px;font-size:15px;cursor:pointer">Choose photo<input type="file" id="shPhoto" accept="image/*" style="display:none"></label></div>
     <div class="shRow"><span class="lbl">Show</span><div class="seg"><button class="on" data-map="1">Route</button><button data-map="0">No route</button></div></div>
   </div>
   <div class="ss"><button class="btn ghost" id="shSave">Save image</button><button class="btn" id="shShare">Share…</button></div>
@@ -600,7 +608,7 @@ svg.route{width:100%;height:200px;display:block;background:var(--inset);border-r
 .hist:last-child{border-bottom:0}
 .hist .ic{width:40px;height:40px;border-radius:14px;background:var(--inset);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
 .hist .t{flex:1;min-width:0}
-.hist b{display:block;font-size:15px}.hist span{font-size:12px;color:var(--muted)}
+.hist b{display:block;font-size:15px}.hist span{font-size:13px;color:var(--muted)}
 .hist .r{text-align:right}
 .totals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 0}
 .bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:14px}
@@ -611,25 +619,37 @@ svg.route{width:100%;height:200px;display:block;background:var(--inset);border-r
 .barLbl span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
 </style>
 <section id="history" class="screen">
-  <h1>Activity</h1>
-  <div class="seg" id="rangeSeg"><button data-r="day" >Day</button><button data-r="week" class="on">Weekly</button><button data-r="month">Monthly</button></div>
-  <div class="totals" id="totals"></div>
-  <div class="card" style="margin-top:10px"><div class="lbl" id="barsTitle">Distance by day</div><div class="bars" id="bars"></div><div class="barLbl" id="barLbl"></div></div>
+  <div class="hello">
+    <div class="avatar" id="histAvatar"></div>
+    <div class="t"><small id="barsTitle">Last 8 weeks</small><h1>Activity</h1></div>
+    <button class="icbtn" id="histProfile" aria-label="Profile and settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+  </div>
+  <div class="seg" id="rangeSeg"><button data-r="day" >Day</button><button data-r="week" class="on">Week</button><button data-r="month">Month</button></div>
+  <div class="last hHero">
+    <div class="bars" id="bars"></div><div class="barLbl" id="barLbl"></div>
+    <span class="lastName" id="hName">This week</span>
+    <span class="lastRow"><span class="big num"><span id="hKm">0.0</span><small>km</small></span><span class="side num" id="hSide"></span></span>
+  </div>
+  <div class="duo">
+    <div class="aura volt"><span class="cap">Time</span><span class="big num"><span id="hTm">0</span><small id="hTmU">min</small></span><svg class="scale" viewBox="0 0 120 16" aria-hidden="true"><path d="M2 12H118" stroke="#10140a" stroke-opacity=".55" stroke-width="1"/><path id="hMark" d="M-4 2h8l-4 9z" fill="#10140a"/></svg><span class="cap2" id="hTmNote"></span></div>
+    <div class="aura a-moss orb"><span class="cap">Sessions</span><span class="big num"><span id="hN">0</span></span><span class="cap2" id="hNNote"></span></div>
+  </div>
+
   <h2>Sessions</h2>
   <div class="card"><div class="plan" id="historyEmpty">No sessions yet. Finished sessions show up here (saved on this phone only).</div><div id="historyList"></div><button class="addSet hide" id="moreHist"></button></div>
   <h2>Backup</h2>
   <div class="card">
-    <div class="ss"><button class="btn ghost" id="expBtn" style="font-size:14px;padding:12px;box-shadow:none;background:var(--inset)">Export backup</button><label class="btn ghost" style="font-size:14px;padding:12px;cursor:pointer;box-shadow:none;background:var(--inset)">Import backup<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label></div>
+    <div class="ss"><button class="btn ghost" id="expBtn" style="font-size:15px;padding:12px;box-shadow:none;background:var(--inset)">Export backup</button><label class="btn ghost" style="font-size:15px;padding:12px;cursor:pointer;box-shadow:none;background:var(--inset)">Import backup<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label></div>
     <div class="plan" id="bkNote" style="margin-top:10px">Export saves all sessions, templates and profile as one file — pick <b>Save to Files</b> (iCloud Drive). Import merges a backup back in without duplicates.</div>
   </div>
   <div style="height:10px"></div>
-  <button class="btn danger hide" id="clearHist" style="font-size:14px;padding:12px">Clear history</button>
+  <button class="btn danger hide" id="clearHist" style="font-size:15px;padding:12px">Clear history</button>
 </section>
 
 <!-- ============ TAB BAR ============ -->
 <style>
 .tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tab) + var(--sab));padding-bottom:var(--sab);background:var(--card);border-radius:26px 26px 0 0;box-shadow:var(--sh);display:flex;justify-content:space-around;z-index:10}
-.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted)}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:var(--muted)}
 .tabs button.on{color:var(--ink)}
 .tabs,.mapCard,#toast,.mapBtn,#map .gpspill{background:var(--float);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
 .mapBtn.on{background:var(--fill)}
@@ -641,11 +661,11 @@ input::placeholder{color:var(--muted);opacity:1}
 <style>
 /* ---- type, icons and shapes ---- */
 body.intro .screen,body.intro .screen *{animation-play-state:paused!important}
-h1{font-size:32px;font-weight:700;letter-spacing:-.035em}
-h2{font-size:19px;letter-spacing:-.02em;margin:28px 0 12px}
-h2 small{font-size:14px;letter-spacing:0}
+h1{font-size:34px;font-weight:700;letter-spacing:-.035em}
+h2{font-size:20px;letter-spacing:-.02em;margin:28px 0 12px}
+h2 small{font-size:15px;letter-spacing:0}
 .lbl{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none}
-.stat span,.setHead span,.splits th{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
+.stat span,.setHead span,.splits th{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none}
 .stat span{display:block;margin-top:2px}.stat span::first-letter{text-transform:uppercase}
 .stat b,.sm3 .v,.prog .t b{font-weight:700}
 .stat{border-radius:20px;padding:14px 6px}
@@ -653,15 +673,15 @@ h2 small{font-size:14px;letter-spacing:0}
 input[type=text],input[type=number],.addEx input,.addEx button,.stepper{border-radius:16px}
 .hello .t b{font-size:26px;font-weight:700;letter-spacing:-.03em}
 .act{border-radius:24px;padding:16px 2px 14px;gap:10px}
-.act b{font-size:12.5px;font-weight:500;letter-spacing:-.02em;white-space:nowrap}
-.act .ic,.actHero .ic,.sumHead .ic,.recent .ic,.hist .ic{color:var(--ink);background:linear-gradient(150deg,rgba(238,106,59,.34),rgba(238,106,59,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.act b{font-size:13px;font-weight:500;letter-spacing:-.02em;white-space:nowrap}
+.act .ic,.actHero .ic,.sumHead .ic,.recent .ic,.hist .ic{color:var(--ink);background:linear-gradient(150deg,rgba(255,106,43,.34),rgba(255,106,43,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .act .ic{width:52px;height:52px;border-radius:18px;font-size:23px}
 .actHero .ic{border-radius:22px;font-size:29px}.sumHead .ic{border-radius:16px;font-size:21px}
 .recent .ic,.hist .ic{width:44px;height:44px;border-radius:15px;font-size:19px}
-.actHero h1{font-size:30px}.sumHead h1{font-size:24px}
+.actHero h1{font-size:34px}.sumHead h1{font-size:26px}
 .hero{padding:22px;background:linear-gradient(135deg,#d14412,#a8330b)}
 .hero h3{font-weight:700;letter-spacing:-.03em;font-size:26px}
-.hero .m{gap:6px;font-size:14px}
+.hero .m{gap:6px;font-size:15px}
 .hero .bigic{right:-10px;bottom:-26px;font-size:124px;opacity:.16}.hero .bigic .i{stroke-width:1.3}
 .back{display:inline-flex;align-items:center;gap:2px;margin-left:-5px}
 .mapBtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -672,11 +692,198 @@ input[type=text],input[type=number],.addEx input,.addEx button,.stepper{border-r
 .tabs button{position:relative;gap:2px}.tabs svg{width:23px;height:23px}
 .tabs button.on svg{animation:none}
 </style>
+<style>
+/* ==== Aurora look: one glowing backdrop per screen, mixed crisp shapes on top, light rounded type, hairline gauges ==== */
+#glow{position:fixed;left:0;right:0;top:0;height:100vh;z-index:-1;pointer-events:none;overflow:hidden}
+#glow i{position:absolute;inset:-6% -14% auto;height:var(--h,60%);opacity:0;transition:opacity .9s ease;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+#glow i.on{opacity:1}
+#glow i.drift::before{animation:drift 16s ease-in-out infinite alternate}
+#glow i::before{content:"";position:absolute;inset:-8%;background:var(--g)}
+@keyframes drift{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(4%,4%,0) scale(1.12) rotate(4deg)}}
+#glow [data-look=sun]{--g:radial-gradient(62% 30% at 60% 2%,#1a0a08,transparent),radial-gradient(62% 36% at 50% 40%,#ff5a14,rgba(240,72,16,.62) 50%,transparent),radial-gradient(60% 50% at 4% 76%,#a3122a,transparent),radial-gradient(60% 50% at 98% 78%,#8a3a00,transparent),#5c1408}
+#glow [data-look=dusk]{--g:radial-gradient(62% 30% at 34% 2%,#060d24,transparent),radial-gradient(58% 34% at 58% 40%,#2f6bff,transparent),radial-gradient(60% 45% at 6% 72%,#0a7fb0,transparent),#0c2a80}
+#glow [data-look=moss]{--g:radial-gradient(62% 30% at 40% 0,#04181c,transparent),radial-gradient(56% 33% at 60% 42%,#00a884,transparent),radial-gradient(60% 45% at 4% 66%,#0a62c4,transparent),#053c40}
+#glow [data-look=record]{--h:74%;--g:radial-gradient(72% 34% at 50% 56%,#bf3a06,transparent),radial-gradient(60% 40% at 94% 14%,#7a1020,transparent),#1c0a07}
+#glow [data-look=run]{--h:84%;--g:radial-gradient(70% 32% at 26% 6%,#077a78,transparent),radial-gradient(75% 36% at 72% 82%,#0c8244,transparent),#075a36}
+#glow [data-look=walk]{--h:84%;--g:radial-gradient(75% 36% at 16% 8%,#0a6fae,transparent),radial-gradient(80% 36% at 90% 80%,#1f5df0,transparent),#1238a8}
+#glow [data-look=warm],#glow [data-look=cool]{--h:84%;--g:radial-gradient(75% 34% at 86% 6%,#a8142c,transparent),radial-gradient(85% 38% at 16% 82%,#a35800,transparent),#a63a08}
+@media(prefers-reduced-transparency:reduce){#glow i{opacity:.35!important}}
+@font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--bg:#08090b;--card:rgba(255,255,255,.06);--inset:rgba(255,255,255,.08);--float:rgba(28,28,34,.7);--line:rgba(255,255,255,.09);--muted:#b3b8c2;--r:32px;--sh:inset 0 0 0 1px rgba(255,255,255,.06);--tab:78px}
+html,body{font-family:Outfit,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-weight:400}
+body::before{display:none}body{background:none}
+.i{stroke-width:1.5}
+h1{font-size:34px;font-weight:300;letter-spacing:-.03em}
+h2{font-size:20px;font-weight:400;letter-spacing:-.01em;margin:30px 0 12px}
+h2 small{font-weight:400}
+.num,.bigstat .v,.mcBig .v,.phase .big,.hero1 .v,.liftTop .time{letter-spacing:-.01em}
+b,.btn,.back,.row label,.seg button,.mapBtn,.stepper .val,.tplRow .edit,.tplRow .go{font-weight:400}
+.btn{font-size:17px;padding:17px}.btn.dark,.btn.ghost{background:var(--inset);box-shadow:none}
+.seg button.on,.tplRow .go{font-weight:500}
+.lbl,.stat span,.setHead span,.splits th,.barLbl span{font-weight:400}
+.hello{padding:6px 2px 18px}.hello .t small{font-size:17px;font-weight:300;line-height:1.1}.hello .t b{font-size:34px;font-weight:300;line-height:1.05}
+/* glowing shapes: the inner shadow in the page colour melts the edge, with no costly blur filter */
+.aura{position:relative;display:flex;flex-direction:column;overflow:hidden;color:#fff;text-align:left;border-radius:64px;isolation:isolate;box-shadow:inset 0 0 22px 9px var(--bg),inset 0 0 5px 3px var(--bg);transition:transform .25s cubic-bezier(.16,1,.3,1);animation:fadeUp .5s cubic-bezier(.16,1,.3,1) both}
+.aura:active{transform:scale(.975)}
+.a-moss{background:radial-gradient(48% 40% at 72% 88%,#28c466 0,rgba(40,196,102,0) 100%),radial-gradient(80% 45% at 40% 0,#3f74a8 0,rgba(63,116,168,0) 100%),#0d3b3a}
+.aura .big{display:flex;align-items:baseline;gap:7px;font-weight:300;line-height:1;letter-spacing:-.03em}
+.aura .big small,.side small{font-size:15px;font-weight:300;letter-spacing:.01em;opacity:.85}
+.cap{font-size:17px;font-weight:400}.cap2{font-size:13px}
+.last{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:318px;padding:0 6px 10px;text-align:left;color:#fff;animation:fadeUp .5s cubic-bezier(.16,1,.3,1) both}
+.lastRoute{position:absolute;left:4%;top:0;width:92%;height:200px}
+.lastName{font-size:17px;margin-bottom:4px}
+.lastRow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.last .big{display:flex;align-items:baseline;gap:7px;font-weight:300;line-height:1;font-size:min(22vw,88px);letter-spacing:-.03em}.last .big small{font-size:17px;font-weight:300}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:17px;font-weight:300;letter-spacing:-.01em;padding-bottom:7px;white-space:nowrap}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+#wkDist{border-radius:40px;box-shadow:none;background:linear-gradient(155deg,#d14412,#a02f3c 60%,#6d2a5c)}
+.duo .aura{aspect-ratio:1;padding:0 26px;justify-content:center;gap:5px;border-radius:52px}
+.duo .orb{border-radius:50%;align-items:center;padding:0 18px}
+.duo .big{font-size:min(14vw,54px)}
+.dots{width:78%;margin-top:4px;overflow:visible}.scale{width:100%;overflow:visible;margin-top:4px}
+/* activities */
+.acts{gap:16px 8px}
+.act{background:none;box-shadow:none;padding:0;gap:8px;border-radius:30px}
+.act .ic{width:84px;height:84px;border-radius:50%;font-size:29px;color:#fff;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.act:nth-child(3n+2) .ic{border-radius:30px;background:rgba(255,255,255,.1);box-shadow:none}
+.act:nth-child(4n+1) .ic{border-radius:50%;color:var(--ink);background:rgba(255,106,43,.14);box-shadow:inset 0 0 0 1px rgba(255,106,43,.4)}
+.act:first-child .ic{color:#fff;background:var(--fill);box-shadow:none}
+.act b{font-size:15px;font-weight:400;letter-spacing:0}
+.hero{border-radius:36px;padding:26px 28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);background:linear-gradient(110deg,rgba(255,255,255,.1),rgba(255,255,255,.03))}
+.hero h3{font-weight:300;font-size:26px}.hero .m{font-weight:300;font-size:15px}.hero .arrow{top:22px;right:22px}
+.hero .bigic{opacity:1;color:rgba(255,106,43,.55)}.hero .arrow{background:var(--fill)}.hero .bigic .i{stroke-width:.8}
+.actHero .ic,.sumHead .ic,.recent .ic,.hist .ic,.avatar{border-radius:50%;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);background:rgba(255,255,255,.08)}
+.recent .ic,.hist .ic{color:var(--ink)}
+.avatar img{border-radius:50%}
+.recent b,.hist b{font-size:17px}
+/* numbers in cards; the ones read while moving stay heavier */
+.stat{border-radius:28px;padding:17px 6px}.stat b{font-size:26px;font-weight:300}.hero3 .stat b{font-size:26px}
+.bigstat{border-radius:36px}.bigstat .v,.sm3 .v,.mcBig .v,.mcRow .v,.liftTop .time,.phase .big{font-weight:500}
+.rmain>.bigstat:first-child{background:none;box-shadow:none;padding:10px 0 20px}.rmain>.bigstat:first-child .v{font-size:min(30vw,128px)}
+.rmain>.bigstat:first-child .lbl{color:#fff;font-size:17px}
+.round,.mapPhase span{font-weight:500}
+.hero1{padding:34px 0 34px}
+.hero1 .lbl{color:#fff;font-size:17px}.hero1 .v{font-weight:300;font-size:min(31vw,128px)}
+/* interval screen: the phase colour is the whole backdrop */
+.phase.run,.phase.walk,.phase.warm,.phase.cool{background:none}
+.phase .big{font-size:min(33vw,140px)}
+#work .stat,#record .bigstat:not(:first-child),#summary .stat{background:rgba(8,9,11,.5)}
+/* summary: rows differ, so nine numbers do not read as one grid */
+#heroRunRow{gap:0;border-radius:28px;background:rgba(8,9,11,.5);box-shadow:var(--sh)}#heroRunRow .stat{background:none;box-shadow:none;border-radius:0}#heroRunRow .stat+.stat{border-left:1px solid var(--line)}
+#heroRow3 .stat{background:none;box-shadow:none}
+
+.phase{border-radius:0;box-shadow:none}
+
+
+
+.phase .plbl{font-size:20px;font-weight:400;letter-spacing:0;text-transform:none}.phase .sub{font-size:17px}.phase .next{font-size:15px}
+.phase .bar{height:2px;overflow:visible;background:rgba(255,255,255,.35);margin:22px 34px 0}
+.phase .bar i{height:2px;position:relative}.phase .bar i::after{content:"";position:absolute;right:-6px;top:-10px;border:6px solid transparent;border-top:9px solid #d6ff3d;border-bottom:0}
+.bars{gap:7px}.bars i{border-radius:999px;min-height:7px}.bars i.on{background:linear-gradient(180deg,#ff6a2b,#8a3570)}.bars i.now{background:linear-gradient(180deg,#d6ff3d,#ff6a2b)}
+.exCard{border-radius:32px;padding:18px}.exHead b{font-size:20px}.liftTop .time{font-size:46px}
+/* bottom bar: round glass buttons, the current one stretches into a pill */
+.tabs{width:auto;height:64px;padding:4px;gap:4px}
+.tabs::before{display:none}
+.tabs button{flex:none;flex-direction:row;gap:0;width:56px;height:56px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:#fff;font-size:17px;font-weight:400;overflow:hidden;transition:width .42s cubic-bezier(.16,1,.3,1),background .25s}
+.tabs button span{max-width:0;opacity:0;white-space:nowrap;transition:max-width .42s cubic-bezier(.16,1,.3,1),opacity .2s,margin .42s cubic-bezier(.16,1,.3,1)}
+.tabs button.on{width:134px;background:var(--fill);color:#fff;box-shadow:none}
+.tabs button.on span{max-width:80px;opacity:1;margin-left:9px}
+.tabs svg{flex:none;stroke-width:1.5}
+#intro .word{font-weight:300;font-size:34px}
+@media(max-width:350px){.last{padding:0 26px 28px}.duo .aura{padding:0 20px}.act .ic{width:74px;height:74px}}
+
+/* ==== Hierarchy: 1 the number that matters (600, large), 2 section titles (600), 3 supporting numbers (500), 4 labels (400, grey).
+   Orange = things you tap. Volt = your progress. Green, blue, amber = run, walk, warm-up. ==== */
+#glow{position:absolute}
+h1{font-weight:600}h2{font-size:20px;font-weight:600;margin:34px 0 14px}h2 small{font-weight:500;font-size:15px}
+b,.back,.row label,.stepper .val,.tplRow .edit{font-weight:500}
+.btn,.tplRow .go,.seg button.on,.mapBtn,.addEx button,.round,.mapPhase span{font-weight:600}
+.btn,.seg button.on,.mapBtn.on,.addEx button,.round,.tabs button.on,.hero .arrow,.act:first-child .ic,.btn.ghost.go,.round.grey.go{color:var(--on)}
+.btn.ghost{color:var(--text)}.btn.dark,.round.grey,.round.red{color:#fff}
+.btn.ghost.go,.round.grey.go{background:var(--fill)}
+.round{font-size:20px;letter-spacing:0}.round.sm{font-size:17px}
+/* home */
+.hello .t small{font-size:15px;font-weight:400;color:rgba(255,255,255,.82)}.hello .t b{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.last{min-height:312px}.lastRoute{height:186px}.lastName{font-size:17px;font-weight:500}
+.last .big{font-weight:600;font-size:min(25vw,100px);letter-spacing:-.045em}.last .big small{font-size:20px;font-weight:500;letter-spacing:0}
+.side{font-size:17px;font-weight:500}.side small{font-size:13px;font-weight:400;opacity:.8}
+.duo{margin-top:0}.cap{font-size:15px;font-weight:500}.cap2{font-size:13px;font-weight:500}
+.aura .big{font-weight:600}.aura .big small{font-size:15px;font-weight:500}
+.a-moss{background:radial-gradient(52% 42% at 72% 88%,#2f7bff 0,rgba(47,123,255,0) 100%),radial-gradient(80% 45% at 36% 0,#0a7fb0 0,rgba(10,127,176,0) 100%),#0b2a78}
+#wkDist{background:var(--volt);color:#10140a}#wkDist path[stroke]{stroke:#10140a}#wkMark{fill:#10140a}
+.act b{font-size:15px;font-weight:500}
+.act:nth-child(n) .ic{color:#fff;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.act:nth-child(n+2):nth-child(4n+1) .ic{color:var(--ink);background:rgba(255,92,26,.13);box-shadow:inset 0 0 0 1px rgba(255,92,26,.4)}
+#acts .act:first-child .ic{color:var(--on);background:var(--fill);box-shadow:none}
+.hero h3{font-weight:600;font-size:26px}.hero .m{font-weight:400;color:#d5d8de}
+.recent b,.hist b{font-size:17px;font-weight:600}.recent .r b,.hist .r b{font-weight:500}
+.hero .arrow{z-index:1}.notice{background:rgba(8,9,11,.74)}.tplRow .main>span{white-space:normal;line-height:1.35;letter-spacing:-.01em}
+/* numbers */
+.stat b,.hero3 .stat b{font-size:26px;font-weight:600}.stat span{color:var(--muted)}
+.bigstat .v,.mcBig .v,.phase .big,.liftTop .time{font-weight:600}.sm3 .v,.mcRow .v{font-weight:500}
+.rmain>.bigstat:first-child .v,.phase .big,.hero1 .v{letter-spacing:-.04em}
+.hero1 .v{font-weight:600}.hero1 .lbl,.rmain>.bigstat:first-child .lbl{font-weight:500;font-size:17px}
+/* summary: headline, then the three that explain it, then detail */
+#summary.on~#glow,#activity.on~#glow{opacity:.72}
+.actHero .sub{color:rgba(255,255,255,.88)}
+.sumHead h1{font-size:20px}.sumHead .note{color:rgba(255,255,255,.86)}
+#heroRow2 .stat b{font-size:26px}#heroRunRow .stat b,#heroRow3 .stat b{font-size:20px;font-weight:500}
+#heroRow3 .stat{padding-top:12px;padding-bottom:4px}
+/* intervals */
+.phase .plbl{font-size:26px;font-weight:600}.phase .sub{font-weight:400}.phase .next{font-size:17px;font-weight:500}
+.restBar .t,.exHead b{font-weight:600}
+/* activity */
+.bars i.on{background:rgba(255,106,43,.75)}.bars i.now{background:var(--volt)}
+.tabs button{font-weight:600}#intro .word{font-weight:600}
+@media(max-width:350px){.last{padding:0 6px 10px}.stat b,.hero3 .stat b,#heroRow2 .stat b{font-size:20px}.stat span{font-size:12px;letter-spacing:-.01em}}
+
+/* ==== Map and Activity carry on from Home: same header, glow, big left-aligned number, volt and blue shapes ==== */
+.hello .t h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+.volt{background:var(--volt);color:#10140a}.duo .volt{border-radius:40px;box-shadow:none}
+.last .big.long{font-size:min(17vw,66px)}
+#history .seg{background:rgba(8,9,11,.42);box-shadow:none}#history .seg button:not(.on){color:#fff}
+.hHero{min-height:0;padding-top:26px}
+.hHero .bars{height:132px;margin:0;gap:9px}.hHero .bars i{background:rgba(255,255,255,.26);border-radius:999px}
+.hHero .bars i.on{background:rgba(255,255,255,.82)}.hHero .bars i.now{background:var(--volt)}
+.hHero .barLbl{gap:9px;margin:8px 0 22px}.hHero .barLbl span{color:#fff;font-size:13px}
+.hHero .side small{font-size:13px}#history .duo{margin-top:14px}
+#history .orb .cap2{opacity:.9}
+/* only the run (green) and walk (blue) intervals tint the map; the header gets its own dark backing instead */
+#map:not([data-kind=run],[data-kind=walk]) .mapGlow{display:none}
+#map:not([data-kind=run],[data-kind=walk]) .hello .t{flex:none;background:rgba(8,9,11,.78);border-radius:20px;padding:6px 14px 7px}
+#map .avatar{background:rgba(8,9,11,.78)}#map:not([data-kind=run],[data-kind=walk]) :is(.icbtn:not(.on),#mBack){background:rgba(8,9,11,.78)}
+#map:not([data-kind=run],[data-kind=walk]) .mapCard{background:#121317;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,.45)}
+#map:not([data-kind=run],[data-kind=walk]) #mcRow>div:not(.volt){background:rgba(255,255,255,.07)}
+/* map: own layer, so the tab bar and messages stay above it even with Reduce Motion on */
+#map{isolation:isolate}
+#map[data-kind=run]{--g1:#0c8244;--g2:#075a46;--g3:#051d14}#map[data-kind=walk]{--g1:#1f5df0;--g2:#1238a8;--g3:#070f2c}
+.mapGlow{position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + 190px);z-index:450;pointer-events:none;background:radial-gradient(80% 90% at 64% 0,var(--g1),transparent),linear-gradient(var(--g2),var(--g2));-webkit-mask-image:linear-gradient(#000 34%,transparent);mask-image:linear-gradient(#000 34%,transparent)}
+.mapTop{padding:calc(var(--sat) + 12px) 18px 10px;align-items:center}.mapTop .hello{padding:6px 2px 0}
+.mapTop .icbtn{width:48px;height:48px;padding:0;justify-content:center;font-size:17px;margin-top:6px}
+.mapTop .icbtn:not(.on),.mapTop #mBack{background:rgba(8,9,11,.5);-webkit-backdrop-filter:none;backdrop-filter:none}
+.mapTop .icbtn svg{stroke:currentColor}
+#map .gpspill{background:none;box-shadow:none;padding:0;color:#fff;font-size:15px;line-height:1.1;-webkit-backdrop-filter:none;backdrop-filter:none}
+.mapPhase,.mapNote{top:calc(var(--sat) + 88px)}
+.mapCard{background:radial-gradient(85% 62% at 74% 0,var(--g1),transparent),radial-gradient(70% 60% at 0 30%,var(--g2),transparent),var(--g3);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:40px;padding:6px 20px 18px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.mapHandle{background:rgba(255,255,255,.6)}
+.mapCard .lbl{color:#fff;font-size:15px;font-weight:500}
+#mcFull>.lbl{padding-left:2px;font-size:17px}
+.mcBig{text-align:left}.mcBig .v{font-size:min(23vw,92px);letter-spacing:-.045em}.mcBig .v.long{font-size:min(15vw,60px)}
+.mapCard .side{font-size:15px;padding-bottom:10px}
+.mcRow{gap:10px;margin-top:12px}
+#mcRow{text-align:left}#mcRow>div{border-radius:24px;padding:12px 14px;background:rgba(8,9,11,.42)}#mcRow>.volt{background:var(--volt)}#mcRow .volt .lbl{color:#10140a}
+#mcRow .lbl{font-size:13px;white-space:nowrap}#mcRow .v{font-weight:600}
+#mcMini .lbl{font-size:13px}
+.mapBottom{gap:10px;padding-top:12px}.mapBottom .btn{flex:1;width:auto;box-shadow:none}.btn.dark.go{background:var(--fill);color:var(--on)}.btn.stop{background:var(--badfill);color:#fff}
+@media(max-width:350px){.mapTop{padding-left:10px;padding-right:10px}.mapTop .hello{gap:6px}#map .hello .t{padding-left:10px!important;padding-right:10px!important}#map .gpspill{font-size:13px}.mapCard{padding:6px 14px 14px}.mapCard .side{font-size:13px}#mcRow{gap:6px}#mcRow>div{padding:10px}#mcRow .lbl{font-size:12px;letter-spacing:-.02em}#mcRow .v{font-size:20px}}
+@media(max-height:620px){.mapGlow{height:calc(var(--sat) + 130px)}.hHero .bars{height:96px}}
+</style>
 <nav class="tabs" id="tabs">
-  <button data-t="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Start</button>
-  <button data-t="map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
-  <button data-t="history"><svg viewBox="0 0 24 24"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg>Activity</button>
+  <button aria-label="Home" data-t="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+  <button aria-label="Map" data-t="map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></button>
+  <button aria-label="Activity" data-t="history"><svg viewBox="0 0 24 24"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg><span>Activity</span></button>
 </nav>
+<div id="glow" aria-hidden="true"><i></i><i></i></div>
 <div id="toast"></div>
 
 <script>
@@ -753,9 +960,9 @@ function saveTplList(){LS.set('ir.templates',TPL)}
 // ---------- profile ----------
 function initials(){const n=(P.name||'').trim();if(!n)return '🙂';return n.split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('')}
 function renderAvatar(el){if(P.photo){el.innerHTML='<img src="'+P.photo+'" alt="">'}else if((P.name||'').trim()){el.textContent=initials()}else{el.innerHTML=ic('user')}}
-function renderProfile(){renderAvatar($('homeAvatar'));renderAvatar($('pfAvatar'));$('homeName').textContent=P.name||'there';$('pfRemove').classList.toggle('hide',!P.photo);
+function renderProfile(){renderAvatar($('homeAvatar'));renderAvatar($('pfAvatar'));renderAvatar($('histAvatar'));renderAvatar($('mapAvatar'));$('homeName').textContent=P.name||'Hello there';$('homeHi').classList.toggle('hide',!P.name);$('pfRemove').classList.toggle('hide',!P.photo);
  if(document.activeElement!==$('pfName'))$('pfName').value=P.name||'';$('vGoal').textContent=S.goal;if(document.activeElement!==$('weightKg'))$('weightKg').value=S.weight;if(document.activeElement!==$('paceCap'))$('paceCap').value=S.paceCap;$('tGps').classList.toggle('on',!!S.gps);$('tVoice').classList.toggle('on',!!S.voice)}
-$('homeProfile').onclick=()=>{renderProfile();show('profile')};
+$('histProfile').onclick=$('homeProfile').onclick=()=>{renderProfile();show('profile')};
 $('pfBack').onclick=()=>show('home');
 $('pfSave').onclick=()=>{P.name=$('pfName').value.trim();LS.set('ir.profile',P);saveS();renderProfile();renderHome();toast('Profile saved');show('home')};
 $('pfName').oninput=()=>{P.name=$('pfName').value};
@@ -771,12 +978,39 @@ $('weightKg').oninput=()=>{const v=parseFloat($('weightKg').value);if(v>=30&&v<=
 document.querySelectorAll('.stepper button[data-k]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k,d=+b.dataset.d;let v=(S[k]||0)+d;v=Math.min(LIM[k][1],Math.max(LIM[k][0],v));S[k]=k==='runKm'?Math.round(v*100)/100:v;if(['runSec','runKm','walkSec','reps','warmSec','coolSec'].includes(k))EDIT.dirty=true;saveS();renderSetup();renderActOpts();renderProfile()}));
 
 // ---------- home ----------
+// Backdrop colour: follows the screen, the activity, and the run/walk phase. It only drifts when no workout is running, to save battery
+const LOOK=a=>['walk','hike','yoga'].includes(a)?'dusk':['ride','swim','lift','hiit'].includes(a)?'moss':'sun';
+function setGlow(look){const [a,b]=$('glow').children,on=a.classList.contains('on')?a:b,off=on===a?b:a,live=(W&&!W.done)||(LW&&!LW.done);
+ if((on.classList.contains('on')?on.dataset.look:'')!==(look||'')){on.classList.remove('on','drift');if(look){off.dataset.look=look;off.classList.add('on')}}
+ for(const e of [a,b])e.classList.toggle('drift',!live&&e.classList.contains('on'))}
+function glowFor(id){return id==='home'||id==='history'?LOOK(HIST[0]?HIST[0].act:'run'):id==='summary'&&viewing?LOOK(viewing.act):id==='activity'?LOOK(CUR):id==='record'?'record':id==='work'&&W?((W.segs[W.i]||W.segs[0]).kind):''}
+// Outline of a saved route, scaled to fit a w x h box
+function routePath(track,w,h){if(!track||track.length<8)return null;const k=Math.max(1,Math.floor(track.length/140)),pt=track.filter((q,i)=>i%k===0||i===track.length-1),c=Math.cos(pt[0][0]*Math.PI/180);
+ const xs=pt.map(q=>q[1]*c),ys=pt.map(q=>-q[0]),x0=Math.min(...xs),y0=Math.min(...ys),dx=Math.max(...xs)-x0,dy=Math.max(...ys)-y0,z=Math.min(w/(dx||1e-9),h/(dy||1e-9));if(Math.max(dx,dy)<1e-4)return null;
+ const X=i=>((xs[i]-x0)*z+(w-dx*z)/2).toFixed(1),Y=i=>((ys[i]-y0)*z+(h-dy*z)/2).toFixed(1);return{d:'M'+pt.map((q,i)=>X(i)+' '+Y(i)).join('L'),x:X(pt.length-1),y:Y(pt.length-1)}}
+function renderAura(h,wk,km,tm,n,g){if($('home').classList.contains('on'))setGlow(glowFor('home'));const last=h[0],u=(t,v)=>'<span>'+esc(t)+(v?' <small>'+esc(v)+'</small>':'')+'</span>';
+ if(last){const A=act(last.act),met=metricOf(last.act),d=last.dist/1000,pace=d>.05?fmtM(last.moving/60/d,met):null;let big,unit,side=[u(fmtT(last.moving),'')];
+  if(last.type==='strength'){big=String(last.volume||0);unit='kg';side.push(u(String(last.setsDone||0),'sets'))}
+  else if(met==='swim'){big=String(Math.round(last.dist));unit='m';side.push(u(String(last.laps||0),'laps'))}
+  else if(met==='none'||!last.dist){big=fmtT(last.moving);unit='';side=[]}
+  else{big=d.toFixed(2);unit='km';if(pace)side.push(u(pace,met==='speed'?'km/h':'/km'))}
+  side.push(u(String(Math.round(calories(last))),'kcal'));
+  $('lastName').textContent=(last.tpl||'Last '+(A.name===A.name.toUpperCase()?A.name:A.name.toLowerCase()))+' · '+whenTxt(last.date);$('lastBig').textContent=big;$('lastBig').parentNode.classList.toggle('long',big.length>5);$('lastUnit').textContent=unit;$('lastSide').innerHTML=side.join('');
+  const q=last.gps?routePath(last.track,240,120):null;$('lastRoute').innerHTML=q?`<g transform="translate(30 25)"><path d="${q.d}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${q.x}" cy="${q.y}" r="12" fill="#fff" fill-opacity=".22"/><circle cx="${q.x}" cy="${q.y}" r="4.5" fill="#d6ff3d"/></g>`:rings(A)}
+ else{$('lastName').textContent='Ready when you are';$('lastBig').textContent='Start';$('lastBig').parentNode.classList.remove('long');$('lastUnit').textContent='';$('lastSide').innerHTML=u('Record your','')+u('first run','');$('lastRoute').innerHTML=rings(ACT.run)}
+ $('lastCard').dataset.id=last?last.id:'';$('wkCount').textContent=n;$('wkGoal').textContent='of '+g;
+ const m=Math.min(12,Math.max(1,g));let o='<path d="M11.1 34.900A54 54 0 0 1 108.900 34.900" fill="none" stroke="#fff" stroke-opacity=".35"/>'.replace(/00(?=[A "])/g,'');for(let i=0;i<m;i++){const a=Math.PI*(m===1?.5:1-(i+.0)/(m-1)*1)*.72+Math.PI*.14,x=60+54*Math.cos(a),y=58-54*Math.sin(a);o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i<n?3.4:2.2}" fill="${i<n?'#d6ff3d':'#fff'}" fill-opacity="${i<n?1:.45}"/>`}$('wkDots').innerHTML=o;
+ const mon=new Date();mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-(mon.getDay()||7)+1);const pm=new Date(mon);pm.setDate(pm.getDate()-7);const prev=h.filter(q=>{const t=new Date(q.date);return t>=pm&&t<mon}).reduce((a,q)=>a+(q.dist||0),0)/1000;
+ $('wkKm').textContent=km.toFixed(1);$('wkMark').setAttribute('transform','translate('+(4+112*(km>0?Math.min(1,km/Math.max(km,prev)):0)).toFixed(1)+' 0)');$('wkNote').textContent=prev>0?'last week '+prev.toFixed(1):fmtT(tm)+' active'}
+function whenTxt(x){const d=new Date(x),a=new Date();a.setHours(0,0,0,0);const n=Math.round((a-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return n<=0?'today':n===1?'yesterday':n<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+function rings(A){let o='';for(let i=0;i<5;i++)o+=`<path d="M${40+i*17} 175V${105+i*3}a${110-i*17} ${88-i*14} 0 0 1 ${220-i*34} 0V175" fill="none" stroke="#fff" stroke-opacity="${.3+i*.09}" stroke-width="1"/>`;return o+`<svg x="124" y="82" width="52" height="52" class="i" style="color:#fff;stroke-width:1.2">${A.icon.replace(/<svg[^>]*>|<\/svg>/g,'')}</svg>`}
+$('lastCard').onclick=()=>{const q=HIST.find(x=>String(x.id)===$('lastCard').dataset.id);if(q)showSummary(q);else openActivity('run')};
+$('wkOrb').onclick=$('wkDist').onclick=()=>show('history');
 function renderHome(){renderNotices();$('acts').innerHTML=ACT_ORDER.map((a,i)=>`<button class="act" data-act="${a}" style="animation-delay:${i*45}ms"><div class="ic">${ACT[a].icon}</div><b>${ACT[a].name}</b></button>`).join('');
  const h=HIST;const now=new Date();const day=now.getDay()||7;const mon=new Date(now);mon.setHours(0,0,0,0);mon.setDate(now.getDate()-day+1);
  const wk=h.filter(r=>new Date(r.date)>=mon);const km=wk.reduce((x,r)=>x+(r.dist||0),0)/1000,tm=wk.reduce((x,r)=>x+(r.moving||0),0);const n=wk.length,g=S.goal||4;const pct=Math.min(1,n/g);
- $('wkTitle').textContent=`${n} of ${g} sessions`;$('wkKm').textContent=km.toFixed(1)+' km';$('wkTime').textContent=fmtT(tm);$('wkDays').textContent=new Set(wk.map(r=>r.date.slice(0,10))).size+' active days';
- const arc=$('ringArc');arc.style.transition='none';arc.style.strokeDashoffset='238.8';void arc.getBoundingClientRect();arc.style.transition='';requestAnimationFrame(()=>{arc.style.strokeDashoffset=(238.8*(1-pct)).toFixed(1)});countUp($('ringPct'),Math.round(pct*100),0,'%');
- const [fa,fid]=(S.featured||'run:p1').split(':');const ft=findTpl(fa,fid)||findTpl('run','p1');const FA=act(fa);$('heroTitle').textContent=ft.name;$('heroL1').innerHTML=ic('clock')+' ~'+Math.round(tplMinutes(fa,ft))+' minutes';$('heroL2').innerHTML=FA.icon+' '+esc(FA.name+' · '+tplDesc(fa,ft));$('heroIc').innerHTML=FA.icon;$('heroCard').dataset.act=fa;$('heroCard').dataset.id=ft.id;
+ renderAura(h,wk,km,tm,n,g);
+ const [fa,fid]=(S.featured||'run:p1').split(':');const ft=findTpl(fa,fid)||findTpl('run','p1');const FA=act(fa);$('heroTitle').textContent=ft.name;$('heroL1').innerHTML=ic('clock')+' About '+Math.round(tplMinutes(fa,ft))+' min';$('heroL2').innerHTML=FA.icon+' '+esc(tplDesc(fa,ft).startsWith(FA.name)?tplDesc(fa,ft):FA.name+' · '+tplDesc(fa,ft));$('heroIc').innerHTML=FA.icon;$('heroCard').dataset.act=fa;$('heroCard').dataset.id=ft.id;
  const rec=h.slice(0,3);$('recentEmpty').classList.toggle('hide',rec.length>0);$('recentList').innerHTML=rec.map(histRow).join('')}
 $('acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(b)openActivity(b.dataset.act)});
 $('heroCard').onclick=()=>{const a=$('heroCard').dataset.act,t=findTpl(a,$('heroCard').dataset.id);if(t){CUR=a;startTemplate(t)}};
@@ -790,7 +1024,7 @@ function openActivity(a){CUR=a;const A=act(a);$('actIcon').innerHTML=A.icon;$('a
 function renderActOpts(){const A=act(CUR);$('poolRow').classList.toggle('hide',!A.laps);$('restRow').classList.toggle('hide',A.kind!=='strength');$('actGpsRow').classList.toggle('hide',A.kind!=='gps');$('actOpts').classList.toggle('hide',!(A.laps||A.kind==='strength'||A.kind==='gps'));
  $('vPoolLen').textContent=S.poolLen;$('vRestSec').textContent=fmtT(S.restSec);$('tGps2').classList.toggle('on',!!S.gps)}
 function renderTplList(){const list=templatesFor(CUR);$('tplEmpty').classList.toggle('hide',list.length>0);
- $('tplList').innerHTML=list.map(t=>`<div class="tplRow"><div class="main"><b>${esc(t.name)}${t.custom?'':' <span style="display:inline;color:var(--muted);font-weight:400">· built-in</span>'}</b><span>${esc(tplDesc(CUR,t))} · ~${Math.round(tplMinutes(CUR,t))} min</span></div><button class="edit" data-edit="${t.id}">Edit</button><button class="go" data-go="${t.id}">Start</button></div>`).join('')}
+ $('tplList').innerHTML=list.map(t=>`<div class="tplRow"><div class="main"><b>${esc(t.name)}</b><span>${Math.round(tplMinutes(CUR,t))} min · ${esc(tplDesc(CUR,t))}</span></div><button class="edit" data-edit="${t.id}">Edit</button><button class="go" data-go="${t.id}">Start</button></div>`).join('')}
 $('tplList').addEventListener('click',e=>{const g=e.target.closest('[data-go]'),ed=e.target.closest('[data-edit]');if(g){const t=findTpl(CUR,g.dataset.go);if(t)startTemplate(t)}else if(ed){const t=findTpl(CUR,ed.dataset.edit);if(t)editTemplate(t)}});
 $('tplNew').onclick=()=>editTemplate(null);
 $('actBack').onclick=()=>show('home');
@@ -844,8 +1078,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const R=6371000;
 function hav(a,b){const dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lon-a.lon)*Math.PI/180,la1=a.lat*Math.PI/180,la2=b.lat*Math.PI/180;const h=Math.sin(dLat/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 let G={watch:null,status:'off',acc:null,last:null,dist:0,elev:0,lastAlt:null,recent:[]};
-function gpsText(){if(G.status==='off')return['','GPS off'];if(G.status==='denied')return['bad','GPS blocked — allow Location for this site'];if(G.status==='unavail')return['bad','GPS unavailable here'];if(G.status==='wait')return['','GPS: acquiring…'];const a=G.acc;return[a<=15?'good':a<=35?'fair':'bad',`GPS ±${Math.round(a)} m${a>35?' (weak)':''}`]}
-function gpsLabel(){const [c,t]=gpsText();for(const id of ['gpsPillR','gpsPillW','gpsPillM']){const p=$(id);p.className='gpspill '+c;p.querySelector('span').textContent=t}}
+function gpsText(){if(G.status==='off')return['','GPS off'];if(G.status==='denied')return['bad','GPS blocked. Allow location.'];if(G.status==='unavail')return['bad','GPS unavailable here'];if(G.status==='wait')return['','GPS: acquiring…'];const a=G.acc;return[a<=15?'good':a<=35?'fair':'bad',`GPS ±${Math.round(a)} m${a>35?' (weak)':''}`]}
+function gpsLabel(){const [c,t]=gpsText();for(const id of ['gpsPillR','gpsPillW','gpsPillM']){const p=$(id);p.className='gpspill '+c;p.querySelector('span').textContent=c==='bad'&&G.status==='denied'&&id!=='gpsPillW'?'Location off':t}if(G.status==='denied'&&!(W&&!W.done))$('rModeTxt').textContent='Allow location for this site to track distance and route.'}
 function startGPS(){if(G.watch!=null)return;if(!('geolocation'in navigator)){G.status='unavail';gpsLabel();return}
  G.status='wait';gpsLabel();
  try{G.watch=navigator.geolocation.watchPosition(onPos,err=>{G.status=err.code===1?'denied':'unavail';gpsLabel()},{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}catch(e){G.status='unavail';gpsLabel()}}
@@ -878,7 +1112,7 @@ function loadGL(){if(!glReady){const c=document.createElement('link');c.rel='sty
   glReady=loadScript(CDN+'maplibre-gl@5.24.2/dist/maplibre-gl.js','sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF').then(()=>loadScript(CDN+'@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js','sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS'));
   glReady.catch(()=>{glReady=null})}return glReady}
 const MAPC={
- dark:{land:'#1f252e',town:'#222933',build:'#2b333f',buildLine:'#353f4d',park:'#1c3a33',wood:'#1a352f',pitch:'#23473d',sand:'#37352f',care:'#33292f',school:'#2a2d3a',water:'#0e2a40',path:'#4d6f62',minor:'#3a4554',major:'#4b586b',high:'#64748d',casing:'#181d25',rail:'#46505f',edge:'#4a5464',text:'#c3ccd8',road:'#aab5c4',halo:'#171c23',waterText:'#6fa3c8',parkText:'#7fc4a0',poi:'#a8b2c0'},
+ dark:{land:'#15191f',town:'#171c22',build:'#1f252d',buildLine:'#272f39',park:'#182f2a',wood:'#162b27',pitch:'#1e3b33',sand:'#272622',care:'#241e22',school:'#1e202a',water:'#0e2a40',path:'#4d6f62',minor:'#343e4b',major:'#465263',high:'#64748d',casing:'#11151a',rail:'#46505f',edge:'#4a5464',text:'#c3ccd8',road:'#aab5c4',halo:'#171c23',waterText:'#6fa3c8',parkText:'#7fc4a0',poi:'#a8b2c0'},
  light:{land:'#f3f4f5',town:'#eceef1',build:'#e2e5ea',buildLine:'#d3d8df',park:'#cdeed6',wood:'#c0e6cb',pitch:'#b5e2c4',sand:'#f6eccb',care:'#fbe6e8',school:'#e9ebf5',water:'#93d5ee',path:'#7fb596',minor:'#ffffff',major:'#ffffff',high:'#a9bcd3',casing:'#cfd6de',rail:'#c3c9d1',edge:'#b4bbc5',text:'#3b434e',road:'#59626e',halo:'#ffffff',waterText:'#2b7fa3',parkText:'#26794a',poi:'#5b6470'}};
 function mapStyle(name){const C=MAPC[name]||MAPC.dark,src={source:'m'},is=(...v)=>['match',['get','class'],v,true,false],line=['match',['geometry-type'],['LineString','MultiLineString'],true,false];
  const w=(...z)=>['interpolate',['exponential',1.5],['zoom'],...z],nm=['coalesce',['get','name:en'],['get','name:latin'],['get','name']],F=['Noto Sans Regular'],B=['Noto Sans Bold'];
@@ -913,7 +1147,7 @@ function addBase(map){map.setMaxZoom(20);let on=true;map.on('unload',()=>{on=fal
  map.attributionControl.setPrefix(false)}
 function setLook(){const l=mapLook()==='light';$('map').classList.toggle('light',l);$('mLook').setAttribute('aria-label',l?'Switch to dark map':'Switch to light map');for(const m of [M.map,SM.map])if(m&&m.base)try{m.base.getMaplibreMap().setStyle(mapStyle(mapLook()))}catch(e){}}
 // Route line with an outline, so it stands out from the streets
-const ROUTE={run:'#22c55e',walk:'#3b82f6',warm:'#f59e0b',cool:'#f59e0b',free:'#ff6b35'};
+const ROUTE={run:'#2bdc7c',walk:'#4a9dff',warm:'#ffb224',cool:'#ffb224',free:'#ff5c1a'};
 function routeLine(map,pts,color){const o={lineCap:'round',lineJoin:'round',interactive:false};if(!map.getPane('casing')){map.createPane('casing').style.zIndex=390}
  const under=L.polyline(pts,{...o,color:'#fff',weight:9,opacity:.95,pane:'casing'}).addTo(map),top=L.polyline(pts,{...o,color,weight:5.5,opacity:1}).addTo(map);
  return{getLatLngs:()=>top.getLatLngs(),addLatLng(p){under.addLatLng(p);top.addLatLng(p)},remove(){under.remove();top.remove()}}}
@@ -922,9 +1156,9 @@ function mapInit(){if(M.map)return;if(!window.L){window.addEventListener('load',
  M.map.on('dragstart',()=>{M.follow=false;$('mFollow').classList.remove('on')});M.ready=true;
  if(W&&W.track.length)W.track.forEach(p=>mapAddPoint(p.lat,p.lon,p.ph));if(G.last)mapSetPos(G.last.lat,G.last.lon,G.last.acc||20)}catch(e){}}
 // Keep the dot in the middle of the part of the map that the card does not cover
-function mapCenter(o){const z=M.map.getZoom(),h=M.map.getSize().y,dy=Math.max(0,(h-$('mapCard').offsetTop)/2);M.map.panTo(M.map.unproject(M.map.project(M.me.getLatLng(),z).add([0,dy]),z),o)}
+function mapCenter(o){const z=M.map.getZoom(),h=M.map.getSize().y,dy=Math.max(0,(h-$('mapCard').offsetTop-84)/2);M.map.panTo(M.map.unproject(M.map.project(M.me.getLatLng(),z).add([0,dy]),z),o)}
 function mapSetPos(lat,lon,acc){if(!M.ready)return;$('mapNote').classList.add('hide');
- if(!M.me){M.me=L.marker([lat,lon],{icon:L.divIcon({className:'meDot',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,zIndexOffset:1000}).addTo(M.map);M.acc=L.circle([lat,lon],{radius:acc,color:'#ee6a3b',weight:1,fillOpacity:.08}).addTo(M.map);M.map.setView([lat,lon],17)}
+ if(!M.me){M.me=L.marker([lat,lon],{icon:L.divIcon({className:'meDot',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,zIndexOffset:1000}).addTo(M.map);M.acc=L.circle([lat,lon],{radius:acc,color:'#ff6a2b',weight:1,fillOpacity:.08}).addTo(M.map);M.map.setView([lat,lon],17)}
  else{M.me.setLatLng([lat,lon]);M.acc.setLatLng([lat,lon]).setRadius(acc)}
  if(M.follow&&$('map').classList.contains('on'))mapCenter({animate:true,duration:.5})}
 function mapAddPoint(lat,lon,kind){if(!M.ready)return;const col=W&&W.free?ROUTE.free:ROUTE[kind]||ROUTE.warm;
@@ -934,20 +1168,20 @@ function mapReset(){if(!M.ready)return;M.lines.forEach(l=>l.remove());M.lines=[]
 function mapRender(){mapStats();
  for(const [a,b] of [['nTime','mTime'],['nDist','mDist'],['nPace','mPace'],['nPaceLbl','mPaceLbl']])$(a).textContent=$(b).textContent;
  $('mcMini').classList.toggle('alert',$('mcRow').classList.contains('alert'));$('nTime').style.opacity=W&&W.paused?.5:1}
-function mapStats(){if(!W){$('mTime').textContent='0:00';$('mDist').textContent='0.00';$('mPace').textContent='–:––';$('mAvg').textContent='–:––';$('mElev').textContent='↑ 0 m';$('mLast').textContent='Last km –:––';$('mPhase').classList.add('hide');$('mSeg').classList.add('hide');$('mcRow').classList.remove('alert');return}
+function mapStats(){$('map').dataset.kind=W&&!W.done&&!W.free&&W.seg?W.seg.kind:'';if(!W){$('mTime').classList.remove('long');$('mTime').textContent='0:00';$('mDist').textContent='0.00';$('mPace').textContent='–:––';$('mAvg').textContent='–:––';$('mElev').textContent='↑ 0 m';$('mLast').textContent='Last km –:––';$('mPhase').classList.add('hide');$('mSeg').classList.add('hide');$('mcRow').classList.remove('alert');return}
  const met=metricOf(W.act);$('mPaceLbl').textContent=met==='speed'?'km/h':'Pace';$('mAvgLbl').textContent=met==='speed'?'Avg km/h':'Avg pace';
  const p=curPace();const avg=W.dist>50?(W.moving/60)/(W.dist/1000):NaN;
- $('mTime').textContent=fmtT(W.moving);$('mDist').textContent=(W.dist/1000).toFixed(2);$('mPace').textContent=fmtM(p,met);$('mAvg').textContent=fmtM(avg,met);$('mElev').textContent='↑ '+Math.round(G.elev)+' m';$('mLast').textContent='Last km '+(W.lastKm?fmtT(W.lastKm):'–:––');
+ $('mTime').textContent=fmtT(W.moving);$('mTime').classList.toggle('long',W.moving>=3600);$('mDist').textContent=(W.dist/1000).toFixed(2);$('mPace').textContent=fmtM(p,met);$('mAvg').textContent=fmtM(avg,met);$('mElev').textContent='↑ '+Math.round(G.elev)+' m';$('mLast').textContent='Last km '+(W.lastKm?fmtT(W.lastKm):'–:––');
  $('mcRow').classList.toggle('alert',W.seg&&W.seg.kind==='run'&&act(W.act).alert&&isFinite(p)&&p>S.paceCap);
  const s=W.seg;if(!W.free&&s){const txt=(s.label+(s.rep?' '+s.rep:'')).toUpperCase()+(s.targetSec!=null?' · '+fmtT(Math.ceil(s.targetSec-s.elapsed)):s.targetKm?' · '+Math.max(0,s.targetKm-s.dist/1000).toFixed(2)+' km':'');
-  if($('mPhase').dataset.kind!==s.kind+s.rep){$('mPhase').dataset.kind=s.kind+s.rep;$('mPhase').className='mapPhase '+s.kind}$('mPhaseTxt').textContent=txt;$('mSeg').classList.remove('hide');$('mSeg').textContent='Segment '+(s.dist/1000).toFixed(2)+' km'}else{$('mPhase').classList.add('hide');$('mSeg').classList.add('hide')}
- $('mPause').textContent=W.paused?'RESUME':'PAUSE';$('mPause').style.background=W.paused?'var(--fill)':'';$('mTime').style.opacity=W.paused?.5:1}
-function mapButtons(){const live=W&&!W.done;$('mStart').classList.toggle('hide',!!live);$('mStop').classList.toggle('hide',!live);$('mPause').classList.toggle('hide',!live);$('mBack').classList.toggle('hide',!live);$('mBack').innerHTML=live&&!W.free?ic('back')+'Timer':ic('back')+'Stats';$('mapCard').classList.toggle('noTabs',!!live);$('mStart').classList.toggle('pulse',!live)}
+  if($('mPhase').dataset.kind!==s.kind+s.rep){$('mPhase').dataset.kind=s.kind+s.rep;$('mPhase').className='mapPhase '+s.kind}$('mPhaseTxt').textContent=txt;$('mSeg').classList.remove('hide');$('mSeg').textContent='This part '+(s.dist/1000).toFixed(2)+' km'}else{$('mPhase').classList.add('hide');$('mSeg').classList.add('hide')}
+ $('mPause').textContent=W.paused?'Resume':'Pause';$('mPause').classList.toggle('go',W.paused);$('mTime').style.opacity=W.paused?.5:1}
+function mapButtons(){const live=W&&!W.done;$('mapAvatar').classList.toggle('hide',!!live);$('mTitle').textContent=live?act(W.act).name:'Map';$('mStart').textContent='Start '+act(S.lastGps||'run').name.toLowerCase();$('mStart').classList.toggle('hide',!!live);$('mStop').classList.toggle('hide',!live);$('mPause').classList.toggle('hide',!live);$('mBack').classList.toggle('hide',!live);$('mBack').innerHTML=live&&!W.free?ic('back')+'Timer':ic('back')+'Stats';$('mapCard').classList.toggle('noTabs',!!live);$('mStart').classList.toggle('pulse',!live)}
 $('mFollow').onclick=()=>{M.follow=!M.follow;$('mFollow').classList.toggle('on',M.follow);if(M.follow&&M.me&&M.map)mapCenter()};
 $('mLook').onclick=()=>{S.mapStyle=mapLook()==='light'?'dark':'light';saveS();setLook()};
 $('mStart').onclick=()=>{CUR=S.lastGps||'run';begin(true,CUR)};
 $('mPause').onclick=()=>togglePause();
-$('mStop').onclick=()=>armStop($('mStop'),'SURE?');
+$('mStop').onclick=()=>armStop($('mStop'),'Tap again');
 $('mBack').onclick=()=>show(W&&!W.free?'work':'record');
 $('wMap').onclick=()=>show('map');
 // ---------- stats card: swipe to resize, settles open or minimised. A tap never changes it ----------
@@ -1095,7 +1329,7 @@ function openLive(){const useGps=W.useGps,a=W.act;
 function startWorkout(){const A=act(CUR);if(S.mode==='dist'&&!(A.kind==='gps'&&S.gps)){toast('Distance mode needs GPS on (Profile).');return}begin(false,CUR)}
 $('rStart').onclick=()=>begin(true,CUR);
 $('rLap').onclick=()=>{if(!W||W.paused)return;W.laps++;const t=W.moving-W.lastLapMv;W.lastLapMv=W.moving;W.lapTimes.push(t);W.dist=W.laps*S.poolLen;beep(880,.12);if(W.laps%4===0)say(`${W.laps} laps`);render();saveLive()};
-function showSeg(){const s=W.segs[W.i];const ph=$('phase');ph.className='phase '+s.kind;void ph.offsetWidth;ph.classList.add('pop');const nxt=W.segs[W.i+1];
+function showSeg(){const s=W.segs[W.i];if($('work').classList.contains('on'))setGlow(s.kind);const ph=$('phase');ph.className='phase '+s.kind;void ph.offsetWidth;ph.classList.add('pop');const nxt=W.segs[W.i+1];
  $('phNext').textContent=nxt?('Next: '+nxt.label+(nxt.sec?' '+fmtT(nxt.sec):nxt.km?' '+nxt.km.toFixed(2)+' km':'')):'Last segment';
  $('sRep').textContent=(s.rep||0)+'/'+W.segs.filter(x=>x.kind==='run').length;}
 function nextSeg(){
@@ -1127,14 +1361,14 @@ function render(){if(!W||!W.seg)return;const s=W.seg;const met=metricOf(W.act);c
  if(W.free){$('rTime').textContent=fmtT(W.moving);
   if(met==='swim'){$('rDist').textContent=String(Math.round(W.dist));$('rAvg').textContent=W.dist>0?fmtT(W.moving/(W.dist/100)):'–:––';$('rPace').textContent=W.lapTimes.length?fmtT(W.lapTimes[W.lapTimes.length-1]):'–:––';$('rLastKm').textContent=String(W.laps);$('rLapsTxt').textContent=`${W.laps} laps · ${Math.round(W.dist)} m`}
   else{$('rDist').textContent=(W.dist/1000).toFixed(2);$('rAvg').textContent=fmtM(avgPace,met);$('rPace').textContent=fmtM(p,met);$('rLastKm').textContent=W.lastKm?fmtT(W.lastKm):'–:––';$('rPaceBox').classList.toggle('alert',act(W.act).alert&&isFinite(p)&&p>S.paceCap)}
-  $('rElev').textContent=Math.round(G.elev);$('rPause').textContent=W.paused?'RESUME':'PAUSE';$('rPause').style.background=W.paused?'var(--fill)':'';$('rTime').style.opacity=W.paused?.5:1;return}
+  $('rElev').textContent=Math.round(G.elev);$('rPause').textContent=W.paused?'Resume':'Pause';$('rPause').classList.toggle('go',W.paused);$('rTime').style.opacity=W.paused?.5:1;return}
  $('phLbl').textContent=s.label+(s.rep?` ${s.rep} of ${W.segs.filter(x=>x.kind==='run').length}`:'');
  let frac;if(s.targetSec!=null){$('phBig').textContent=fmtT(Math.ceil(s.targetSec-s.elapsed));const nx=W.segs[W.i+1];$('phSub').textContent=nx?'until '+nx.label.toLowerCase():'to finish';frac=s.elapsed/s.targetSec}
  else{const rem=Math.max(0,s.targetKm*1000-s.dist);$('phBig').textContent=(rem/1000).toFixed(2);$('phSub').textContent=`km to go · ${fmtT(s.elapsed)} in segment`;frac=s.dist/(s.targetKm*1000)}
  $('phBar').style.width=(Math.min(1,frac)*100).toFixed(1)+'%';
  $('sDist').textContent=(W.dist/1000).toFixed(2);$('sTime').textContent=fmtT(W.elapsed);$('sSegDist').textContent=(s.dist/1000).toFixed(2);
  $('sPace').textContent=fmtM(p,met);$('sPaceBox').classList.toggle('alert',s.kind==='run'&&act(W.act).alert&&isFinite(p)&&p>S.paceCap);
- $('sAvg').textContent=fmtM(avgPace,met);$('pauseBtn').textContent=W.paused?'Resume':'Pause';$('phase').style.opacity=W.paused?.6:1}
+ $('sAvg').textContent=fmtM(avgPace,met);$('pauseBtn').textContent=W.paused?'Resume':'Pause';$('pauseBtn').classList.toggle('go',W.paused);$('phase').style.opacity=W.paused?.6:1}
 function togglePause(){if(!W)return;W.paused=!W.paused;if(W.paused){say('Paused');G.recent=[];G.last=null}else{say('Go');keepAwake();G.last=null}render();saveLive()}
 $('pauseBtn').onclick=togglePause;$('rPause').onclick=togglePause;
 $('skipBtn').onclick=()=>{if(W&&!W.done)nextSeg()};
@@ -1222,15 +1456,15 @@ function showSummary(r){viewing=r;show('summary');const A=act(r.act);const met=m
  const avgPace=km>0.05?(r.moving/60)/km:NaN;$('hPace').textContent=fmtM(avgPace,met);$('hPaceLbl').textContent=met==='speed'?'avg km/h':'avg pace /km';
  const full=r.kms.filter(k=>!k.partial);$('hBestKm').textContent=full.length?(met==='speed'?(3600/Math.min(...full.map(k=>k.sec))).toFixed(1):fmtT(Math.min(...full.map(k=>k.sec)))):'–:––';$('hBestLbl').textContent=met==='speed'?'best km km/h':'best km';
  const ph=A.ph||['Work','Rest'];
- if(!free){$('heroRunRow').classList.remove('hide');$('hRunPace').textContent=rd>50?fmtM((rt/60)/(rd/1000),met):'–:––';$('hRunPaceLbl').textContent=ph[0].toLowerCase()+(met==='speed'?' km/h':' pace');$('hRunDist').textContent=(rd/1000).toFixed(2);$('hRunDistLbl').textContent='km '+ph[0].toLowerCase();$('hWalkDist').textContent=(wd/1000).toFixed(2);$('hWalkDistLbl').textContent='km '+ph[1].toLowerCase()}
+ if(!free){$('heroRunRow').classList.remove('hide');$('hRunPace').textContent=rd>50?fmtM((rt/60)/(rd/1000),met):'–:––';$('hRunPaceLbl').textContent=ph[0].toLowerCase()+(met==='speed'?' km/h':' pace');$('hRunDist').textContent=(rd/1000).toFixed(2);$('hRunDistLbl').textContent=ph[0].toLowerCase()+' km';$('hWalkDist').textContent=(wd/1000).toFixed(2);$('hWalkDistLbl').textContent=ph[1].toLowerCase()+' km'}
  // chart
  $('chartWrap').classList.remove('hide');const svg=$('chart');svg.innerHTML='';const ser=r.series;
  if(ser.length>=2){const paces=ser.map(s=>Math.min(s.pace,15));const mn=Math.max(1,Math.min(...paces)-.5),mx=Math.min(15,Math.max(...paces)+.5);const X=d=>8+(d/r.dist)*304,Y=p=>8+((p-mn)/(mx-mn))*126;
-  let g='';const cap=S.paceCap;if(A.alert&&cap>mn&&cap<mx)g+=`<line x1="8" x2="312" y1="${Y(cap)}" y2="${Y(cap)}" stroke="#f59e0b" stroke-dasharray="4 4" stroke-width="1"/><text x="310" y="${Y(cap)-3}" fill="#fbbf24" font-size="9" text-anchor="end">${fmtPace(cap)} target</text>`;
-  if(!free){let bd=0,bk=ser[0].ph;for(let i=1;i<=ser.length;i++){if(i===ser.length||ser[i].ph!==bk){const x1=X(bd),x2=X(ser[i-1].d);g+=`<rect x="${x1}" y="4" width="${Math.max(0,x2-x1)}" height="138" fill="${bk==='run'?'#22c55e':'#3b82f6'}" opacity=".1"/>`;if(i<ser.length){bd=ser[i-1].d;bk=ser[i].ph}}}}
+  let g='';const cap=S.paceCap;if(A.alert&&cap>mn&&cap<mx)g+=`<line x1="8" x2="312" y1="${Y(cap)}" y2="${Y(cap)}" stroke="#ffb224" stroke-dasharray="4 4" stroke-width="1"/><text x="310" y="${Y(cap)-3}" fill="#fbbf24" font-size="9" text-anchor="end">${fmtPace(cap)} target</text>`;
+  if(!free){let bd=0,bk=ser[0].ph;for(let i=1;i<=ser.length;i++){if(i===ser.length||ser[i].ph!==bk){const x1=X(bd),x2=X(ser[i-1].d);g+=`<rect x="${x1}" y="4" width="${Math.max(0,x2-x1)}" height="138" fill="${bk==='run'?'#2bdc7c':'#4a9dff'}" opacity=".1"/>`;if(i<ser.length){bd=ser[i-1].d;bk=ser[i].ph}}}}
   let path='',area='';ser.forEach((s,i)=>{const x=X(s.d).toFixed(1),y=Y(Math.min(s.pace,15)).toFixed(1);path+=(i?'L':'M')+x+' '+y+' ';area+=(i?'L':'M')+x+' '+y+' '});area+=`L${X(ser[ser.length-1].d).toFixed(1)} 142 L${X(ser[0].d).toFixed(1)} 142 Z`;
-  g+=`<path d="${area}" fill="#ee6a3b" opacity=".15"/><path d="${path}" fill="none" stroke="#ee6a3b" stroke-width="2.5" stroke-linejoin="round"/>`;
-  g+=`<text x="8" y="12" fill="#b0b4bf" font-size="9">${fmtM(mn,met)} (fast)</text><text x="8" y="140" fill="#b0b4bf" font-size="9">${fmtM(mx,met)} (slow)</text>`;
+  g+=`<path d="${area}" fill="#ff6a2b" opacity=".15"/><path d="${path}" fill="none" stroke="#ff6a2b" stroke-width="2.5" stroke-linejoin="round"/>`;
+  g+=`<text x="8" y="12" fill="#b3b8c2" font-size="9">${fmtM(mn,met)} (fast)</text><text x="8" y="140" fill="#b3b8c2" font-size="9">${fmtM(mx,met)} (slow)</text>`;
   svg.innerHTML=g;$('chartNote').textContent=(met==='speed'?'Speed':'Pace')+' per 100 m. Higher on the chart = faster.'+(free?'':' Green bands = '+ph[0].toLowerCase()+', blue = '+ph[1].toLowerCase()+'.')}
  else $('chartNote').textContent=r.gps?'Not enough GPS data for a chart.':'No GPS on this session, so no chart or route.';
  // route
@@ -1238,10 +1472,10 @@ function showSummary(r){viewing=r;show('summary');const A=act(r.act);const met=m
  if(useMap){setTimeout(()=>{try{if(SM.map){SM.map.remove()}SM.map=L.map('routeMap',{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,touchZoom:false});addBase(SM.map);
   let seg=[],kind=r.track[0][2],all=[];const draw=()=>{if(seg.length>1)routeLine(SM.map,seg,free?ROUTE.free:ROUTE[kind]||ROUTE.warm)};
   for(const p of r.track){if(p[2]!==kind){draw();seg=[seg[seg.length-1]];kind=p[2]}seg.push([p[0],p[1]]);all.push([p[0],p[1]])}draw();
-  L.circleMarker(all[0],{radius:6,color:'#fff',fillColor:'#22c55e',fillOpacity:1,weight:3}).addTo(SM.map);L.circleMarker(all[all.length-1],{radius:6,color:'#fff',fillColor:'#e5484d',fillOpacity:1,weight:3}).addTo(SM.map);SM.map.fitBounds(L.latLngBounds(all),{padding:[20,20]})}catch(e){$('routeMap').classList.add('hide');rs.classList.remove('hide')}},50)}
+  L.circleMarker(all[0],{radius:6,color:'#fff',fillColor:'#2bdc7c',fillOpacity:1,weight:3}).addTo(SM.map);L.circleMarker(all[all.length-1],{radius:6,color:'#fff',fillColor:'#e5484d',fillOpacity:1,weight:3}).addTo(SM.map);SM.map.fitBounds(L.latLngBounds(all),{padding:[20,20]})}catch(e){$('routeMap').classList.add('hide');rs.classList.remove('hide')}},50)}
  if(r.track.length>=3){const lats=r.track.map(p=>p[0]),lons=r.track.map(p=>p[1]);const la0=Math.min(...lats),la1=Math.max(...lats),lo0=Math.min(...lons),lo1=Math.max(...lons);const cos=Math.cos((la0+la1)/2*Math.PI/180);const wM=(lo1-lo0)*cos||1e-6,hM=(la1-la0)||1e-6;const sc=Math.min(296/wM,176/hM);const ox=(320-wM*sc)/2,oy=(200-hM*sc)/2;const Pt=p=>[ox+((p[1]-lo0)*cos)*sc,200-(oy+(p[0]-la0)*sc)];
-  let g='';for(let i=1;i<r.track.length;i++){const a=Pt(r.track[i-1]),b=Pt(r.track[i]);g+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${free?'#ee6a3b':r.track[i][2]==='run'?'#22c55e':'#3b82f6'}" stroke-width="3" stroke-linecap="round"/>`}rs.innerHTML=g}
- else rs.innerHTML='<text x="160" y="104" fill="#b0b4bf" font-size="12" text-anchor="middle">No route recorded (GPS off or unavailable)</text>';
+  let g='';for(let i=1;i<r.track.length;i++){const a=Pt(r.track[i-1]),b=Pt(r.track[i]);g+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${free?'#ff6a2b':r.track[i][2]==='run'?'#2bdc7c':'#4a9dff'}" stroke-width="3" stroke-linecap="round"/>`}rs.innerHTML=g}
+ else rs.innerHTML='<text x="160" y="104" fill="#b3b8c2" font-size="12" text-anchor="middle">No route recorded (GPS off or unavailable)</text>';
  // tables
  if(!free){$('segWrap').classList.remove('hide');$('segTable').innerHTML='<tr><th>#</th><th>Segment</th><th class="r">Time</th><th class="r">Dist</th><th class="r">'+(met==='speed'?'km/h':'Pace')+'</th></tr>'+r.segs.map((s,i)=>{const pc=s.dist>30?(s.sec/60)/(s.dist/1000):NaN;const slow=s.kind==='run'&&A.alert&&isFinite(pc)&&pc>S.paceCap;return '<tr><td>'+(i+1)+'</td><td><span class="tag '+s.kind+'">'+esc(s.label)+(s.rep?' '+s.rep:'')+'</span></td><td class="r num">'+fmtT(s.sec)+'</td><td class="r num">'+(s.dist/1000).toFixed(2)+'</td><td class="r num"'+(slow?' style="color:var(--bad)"':'')+'>'+fmtM(pc,met)+'</td></tr>'}).join('')
   +(runSegs.length?'<tr><td></td><td><b>'+esc(ph[0])+' total</b></td><td class="r num"><b>'+fmtT(rt)+'</b></td><td class="r num"><b>'+(rd/1000).toFixed(2)+'</b></td><td class="r num"><b>'+(rd>50?fmtM((rt/60)/(rd/1000),met):'–:––')+'</b></td></tr>':'')}
@@ -1266,28 +1500,28 @@ function drawCard(){const r=viewing;if(!r)return;const c=$('shCanvas');const W_=
  if(SH.sty==='dark'){const g=ctx.createLinearGradient(0,0,0,H_);g.addColorStop(0,'#1d1e2c');g.addColorStop(1,'#000');ctx.fillStyle=g;ctx.fillRect(0,0,W_,H_)}
  else if(light){ctx.fillStyle='#f2f3f6';ctx.fillRect(0,0,W_,H_);ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(60,60,W_-120,H_-120,48);ctx.fill()}
  else if(SH.sty==='photo'&&SH.photo){const im=SH.photo;const s=Math.max(W_/im.width,H_/im.height);const w=im.width*s,h=im.height*s;ctx.drawImage(im,(W_-w)/2,(H_-h)/2,w,h);const g=ctx.createLinearGradient(0,0,0,H_);g.addColorStop(0,'#0008');g.addColorStop(.5,'#0002');g.addColorStop(1,'#000c');ctx.fillStyle=g;ctx.fillRect(0,0,W_,H_)}
- else if(SH.sty==='photo'){ctx.fillStyle='#222';ctx.fillRect(0,0,W_,H_);ctx.fillStyle='#777';ctx.font='600 36px -apple-system,Inter,sans-serif';ctx.textAlign='center';ctx.fillText('Choose a photo below',W_/2,H_/2)}
+ else if(SH.sty==='photo'){ctx.fillStyle='#222';ctx.fillRect(0,0,W_,H_);ctx.fillStyle='#777';ctx.font='600 36px Outfit,-apple-system,sans-serif';ctx.textAlign='center';ctx.fillText('Choose a photo below',W_/2,H_/2)}
  const ink=light?'#17181f':'#fff',sub=light?'#8b8f9a':'#ffffffb3';ctx.shadowColor=sticker?'#000c':'transparent';ctx.shadowBlur=sticker?14:0;ctx.shadowOffsetY=sticker?2:0;
  const L_=130;let y=SH.fmt==='story'?200:140;
  // header: avatar + name
- ctx.textAlign='left';if(P.name||SH.avatar){if(SH.avatar){ctx.save();ctx.beginPath();ctx.arc(L_+40,y,40,0,7);ctx.clip();ctx.drawImage(SH.avatar,L_,y-40,80,80);ctx.restore()}else{ctx.fillStyle='#ee6a3b';ctx.beginPath();ctx.arc(L_+40,y,40,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='800 32px -apple-system,Inter,sans-serif';ctx.textAlign='center';ctx.fillText(initials(),L_+40,y+12);ctx.textAlign='left'}
-  ctx.fillStyle=ink;ctx.font='700 36px -apple-system,Inter,sans-serif';ctx.fillText(P.name||'',L_+100,y+2);ctx.fillStyle=sub;ctx.font='500 28px -apple-system,Inter,sans-serif';ctx.fillText(A.name+' · '+new Date(r.date).toLocaleDateString(undefined,{day:'numeric',month:'short'}),L_+100,y+40);y+=110}
+ ctx.textAlign='left';if(P.name||SH.avatar){if(SH.avatar){ctx.save();ctx.beginPath();ctx.arc(L_+40,y,40,0,7);ctx.clip();ctx.drawImage(SH.avatar,L_,y-40,80,80);ctx.restore()}else{ctx.fillStyle='#ff6a2b';ctx.beginPath();ctx.arc(L_+40,y,40,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='800 32px Outfit,-apple-system,sans-serif';ctx.textAlign='center';ctx.fillText(initials(),L_+40,y+12);ctx.textAlign='left'}
+  ctx.fillStyle=ink;ctx.font='700 36px Outfit,-apple-system,sans-serif';ctx.fillText(P.name||'',L_+100,y+2);ctx.fillStyle=sub;ctx.font='500 28px Outfit,-apple-system,sans-serif';ctx.fillText(A.name+' · '+new Date(r.date).toLocaleDateString(undefined,{day:'numeric',month:'short'}),L_+100,y+40);y+=110}
  // route
  if(SH.route&&r.track.length>=3){const lats=r.track.map(p=>p[0]),lons=r.track.map(p=>p[1]);const la0=Math.min(...lats),la1=Math.max(...lats),lo0=Math.min(...lons),lo1=Math.max(...lons);const cos=Math.cos((la0+la1)/2*Math.PI/180);const wM=(lo1-lo0)*cos||1e-6,hM=(la1-la0)||1e-6;const boxW=W_-2*L_,boxH=SH.fmt==='story'?640:340;const sc=Math.min(boxW/wM,boxH/hM);const ox=(W_-wM*sc)/2,oy=y+(boxH-hM*sc)/2;const Pt=p=>[ox+((p[1]-lo0)*cos)*sc,oy+hM*sc-(p[0]-la0)*sc];
-  ctx.lineWidth=12;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=sticker?'#fff':'#ee6a3b';ctx.beginPath();r.track.forEach((p,i)=>{const [x,yy]=Pt(p);i?ctx.lineTo(x,yy):ctx.moveTo(x,yy)});ctx.stroke();
+  ctx.lineWidth=12;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=sticker?'#fff':'#ff6a2b';ctx.beginPath();r.track.forEach((p,i)=>{const [x,yy]=Pt(p);i?ctx.lineTo(x,yy):ctx.moveTo(x,yy)});ctx.stroke();
   const [sx,sy]=Pt(r.track[0]),[ex,ey]=Pt(r.track[r.track.length-1]);ctx.fillStyle=light?'#1d1e2c':'#fff';ctx.beginPath();ctx.arc(sx,sy,14,0,7);ctx.fill();ctx.fillStyle='#e5484d';ctx.beginPath();ctx.arc(ex,ey,14,0,7);ctx.fill();y+=boxH+50}
- const label=(t,x,yy)=>{ctx.font='700 28px -apple-system,Inter,sans-serif';ctx.fillStyle=sub;ctx.fillText(t.toUpperCase(),x,yy)};const big=(t,x,yy,sz)=>{ctx.font=`800 ${sz}px -apple-system,Inter,sans-serif`;ctx.fillStyle=ink;ctx.fillText(t,x,yy)};
+ const label=(t,x,yy)=>{ctx.font='700 28px Outfit,-apple-system,sans-serif';ctx.fillStyle=sub;ctx.fillText(t.toUpperCase(),x,yy)};const big=(t,x,yy,sz)=>{ctx.font=`800 ${sz}px Outfit,-apple-system,sans-serif`;ctx.fillStyle=ink;ctx.fillText(t,x,yy)};
  const story=SH.fmt==='story';y=Math.max(y,story?1150:(SH.route&&r.track.length>=3?y:560));
  let main,mainUnit,a1,a2,b1,b2;
  if(str){main=String(r.volume||0);mainUnit='kg';a1=['Duration',fmtT(r.moving)];b1=['Sets',String(r.setsDone||0)];a2=['Exercises',String((r.exercises||[]).length)]}
  else if(met==='swim'){main=String(Math.round(r.dist));mainUnit='m';a1=['Time',fmtT(r.moving)];b1=['Avg /100 m',r.dist>0?fmtT(r.moving/(r.dist/100)):'–'];a2=['Laps',String(r.laps||0)]}
  else if(met==='none'){main=fmtT(r.moving);mainUnit='';a1=['Rounds',String(r.segs.filter(s=>s.kind==='run').length||'–')];b1=['Work',fmtT(r.segs.filter(s=>s.kind==='run').reduce((a,s)=>a+s.sec,0))]}
  else{main=km.toFixed(2);mainUnit='km';a1=['Time',fmtT(r.moving)];b1=[met==='speed'?'Avg speed':'Avg pace',fmtM(km>0.05?(r.moving/60)/km:NaN,met)+(met==='speed'?' km/h':' /km')];if(r.type!=='run'&&r.plan)a2=['Workout',`${r.plan.reps} × ${r.plan.mode==='time'?fmtT(r.plan.runSec):r.plan.runKm+' km'}`]}
- label(str?'Volume':met==='swim'?'Distance':met==='none'?'Time':'Distance',L_,y);big(main,L_,y+(story?150:120),story?170:130);if(mainUnit){ctx.font='700 56px -apple-system,Inter,sans-serif';ctx.fillStyle=ink;ctx.fillText(mainUnit,L_+ctx.measureText(main).width*(story?170:130)/56+20,y+(story?150:120))}
+ label(str?'Volume':met==='swim'?'Distance':met==='none'?'Time':'Distance',L_,y);big(main,L_,y+(story?150:120),story?170:130);if(mainUnit){ctx.font='700 56px Outfit,-apple-system,sans-serif';ctx.fillStyle=ink;ctx.fillText(mainUnit,L_+ctx.measureText(main).width*(story?170:130)/56+20,y+(story?150:120))}
  y+=story?240:200;label(a1[0],L_,y);big(a1[1],L_,y+78,story?80:66);label(b1[0],560,y);big(b1[1],560,y+78,story?80:66);
  if(a2&&story){y+=160;label(a2[0],L_,y);big(a2[1],L_,y+64,46)}
- if(str&&story){y+=130;ctx.font='500 32px -apple-system,Inter,sans-serif';ctx.fillStyle=sub;(r.exercises||[]).slice(0,6).forEach((e,i)=>{ctx.fillText('• '+e.name+'  '+e.sets.filter(s=>s.done).length+' sets',L_,y+i*44)})}
- ctx.textAlign='right';ctx.fillStyle='#ee6a3b';ctx.font='800 34px -apple-system,Inter,sans-serif';ctx.fillText(A.name.toUpperCase(),W_-L_,H_-(light?110:90));ctx.shadowColor='transparent'}
+ if(str&&story){y+=130;ctx.font='500 32px Outfit,-apple-system,sans-serif';ctx.fillStyle=sub;(r.exercises||[]).slice(0,6).forEach((e,i)=>{ctx.fillText('• '+e.name+'  '+e.sets.filter(s=>s.done).length+' sets',L_,y+i*44)})}
+ ctx.textAlign='right';ctx.fillStyle='#ff6a2b';ctx.font='800 34px Outfit,-apple-system,sans-serif';ctx.fillText(A.name.toUpperCase(),W_-L_,H_-(light?110:90));ctx.shadowColor='transparent'}
 $('shareBtn').onclick=()=>{$('share').classList.add('on');if(P.photo&&!SH.avatar){const im=new Image();im.onload=()=>{SH.avatar=im;drawCard()};im.src=P.photo}drawCard()};
 $('shClose').onclick=()=>$('share').classList.remove('on');
 document.querySelectorAll('#share .seg').forEach(seg=>seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
@@ -1307,11 +1541,16 @@ function histRow(r){const A=act(r.act);const km=r.dist/1000,d=new Date(r.date);c
  return `<button class="hist" data-id="${r.id}"><div class="ic">${A.icon}</div><div class="t"><b>${esc(main)}</b><span>${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})} · ${esc(sub)}</span></div><div class="r"><b class="num">${right}</b><span>${rl}</span></div></button>`}
 function renderHistory(){const h=HIST;$('historyEmpty').classList.toggle('hide',h.length>0);$('clearHist').classList.toggle('hide',!h.length);
  const now=new Date();const d0=new Date(now);d0.setHours(0,0,0,0);const buckets=[],labels=[];let title,from;
- if(RANGE==='day'){for(let i=6;i>=0;i--){const s=new Date(d0);s.setDate(d0.getDate()-i);const e=new Date(s);e.setDate(s.getDate()+1);buckets.push([s,e]);labels.push(s.toLocaleDateString(undefined,{weekday:'narrow'}))}title='Distance by day · last 7 days';from=d0}
- else if(RANGE==='week'){const day=now.getDay()||7;const mon=new Date(d0);mon.setDate(d0.getDate()-day+1);for(let i=7;i>=0;i--){const s=new Date(mon);s.setDate(mon.getDate()-7*i);const e=new Date(s);e.setDate(s.getDate()+7);buckets.push([s,e]);labels.push(i===0?'now':'-'+i+'w')}title='Distance by week · last 8 weeks';from=mon}
- else{const m0=new Date(d0.getFullYear(),d0.getMonth(),1);for(let i=5;i>=0;i--){const s=new Date(m0.getFullYear(),m0.getMonth()-i,1);const e=new Date(s.getFullYear(),s.getMonth()+1,1);buckets.push([s,e]);labels.push(s.toLocaleDateString(undefined,{month:'short'}))}title='Distance by month · last 6 months';from=m0}
+ if(RANGE==='day'){for(let i=6;i>=0;i--){const s=new Date(d0);s.setDate(d0.getDate()-i);const e=new Date(s);e.setDate(s.getDate()+1);buckets.push([s,e]);labels.push(s.toLocaleDateString(undefined,{weekday:'narrow'}))}title='Last 7 days';from=d0}
+ else if(RANGE==='week'){const day=now.getDay()||7;const mon=new Date(d0);mon.setDate(d0.getDate()-day+1);for(let i=7;i>=0;i--){const s=new Date(mon);s.setDate(mon.getDate()-7*i);const e=new Date(s);e.setDate(s.getDate()+7);buckets.push([s,e]);labels.push(i===0?'now':'-'+i+'w')}title='Last 8 weeks';from=mon}
+ else{const m0=new Date(d0.getFullYear(),d0.getMonth(),1);for(let i=5;i>=0;i--){const s=new Date(m0.getFullYear(),m0.getMonth()-i,1);const e=new Date(s.getFullYear(),s.getMonth()+1,1);buckets.push([s,e]);labels.push(s.toLocaleDateString(undefined,{month:'short'}))}title='Last 6 months';from=m0}
  const inR=h.filter(r=>new Date(r.date)>=from);const tot=inR.reduce((x,r)=>x+(r.dist||0),0)/1000,tm=inR.reduce((x,r)=>x+(r.moving||0),0);
- $('totals').innerHTML=`<div class="stat"><b class="num">${tot.toFixed(1)}</b><span>km ${RANGE==='day'?'today':'this '+RANGE}</span></div><div class="stat"><b class="num">${fmtT(tm)}</b><span>time</span></div><div class="stat"><b class="num">${inR.length}</b><span>sessions</span></div>`;
+ const pv=buckets[buckets.length-2],old=h.filter(r=>{const t=new Date(r.date);return t>=pv[0]&&t<pv[1]}),oKm=old.reduce((x,r)=>x+(r.dist||0),0)/1000,oTm=old.reduce((x,r)=>x+(r.moving||0),0),was=RANGE==='day'?'yesterday':'last '+RANGE;
+ const T=s=>s<3600?[String(Math.round(s/60)),'min']:[(s/3600).toFixed(1),'h'],a=T(tm),o=T(oTm);
+ $('hName').textContent=RANGE==='day'?'Today':'This '+RANGE;$('hKm').textContent=tot.toFixed(1);$('hKm').parentNode.classList.toggle('long',tot>=100);
+ $('hSide').innerHTML=`<span>${oKm.toFixed(1)} <small>km</small></span><span><small>${was}</small></span>`;
+ $('hTm').textContent=a[0];$('hTmU').textContent=a[1];$('hTmNote').textContent=was+' '+o.join(' ');$('hMark').setAttribute('transform','translate('+(4+112*(tm>0?Math.min(1,tm/Math.max(tm,oTm)):0)).toFixed(1)+' 0)');
+ $('hN').textContent=inR.length;$('hNNote').textContent=was+' '+old.length;
  const vals=buckets.map(([s,e])=>h.filter(r=>{const t=new Date(r.date);return t>=s&&t<e}).reduce((x,r)=>x+(r.dist||0)/1000,0));const mx=Math.max(1,...vals);
  $('barsTitle').textContent=title;$('bars').innerHTML=vals.map((v,i)=>`<i class="${i===vals.length-1?'now':v>0?'on':''}" style="height:${Math.max(4,100*v/mx).toFixed(0)}%" title="${v.toFixed(1)} km"></i>`).join('');$('barLbl').innerHTML=labels.map(l=>`<span>${l}</span>`).join('');
  $('historyList').innerHTML=h.slice(0,shown).map(histRow).join('');const left=h.length-shown;$('moreHist').classList.toggle('hide',left<=0);$('moreHist').textContent='Show '+Math.min(60,left)+' more'}
@@ -1333,7 +1572,7 @@ $('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.
  renderHistory();renderHome();renderProfile();$('bkNote').textContent=`Imported ${added} new session${added===1?'':'s'} (${runs.length-added} already here)${tAdded?', '+tAdded+' templates':''}. Total: ${HIST.length}.`}catch(err){$('bkNote').textContent='That file isn\'t a Stride backup.'}};
 
 // ---------- navigation ----------
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));const live=(W&&!W.done)||(LW&&!LW.done);const tabbed=['home','map','history'].includes(id)&&!live;$('tabs').classList.toggle('hide',!tabbed);document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===id);if(b.dataset.t===id)$('tabs').style.setProperty('--i',['home','map','history'].indexOf(id))});window.scrollTo(0,0);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));const live=(W&&!W.done)||(LW&&!LW.done);const tabbed=['home','map','history'].includes(id)&&!live;$('tabs').classList.toggle('hide',!tabbed);document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===id);if(b.dataset.t===id)$('tabs').style.setProperty('--i',['home','map','history'].indexOf(id))});window.scrollTo(0,0);setGlow(glowFor(id));
  if(id==='home')renderHome();if(id==='history')renderHistory();
  if(id==='map'){mapInit();setLook();mapButtons();mapRender();setTimeout(()=>{if(M.map){M.map.invalidateSize();if(M.me&&M.follow)mapCenter()}},60)}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show(b.dataset.t)});
