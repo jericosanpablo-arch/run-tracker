@@ -6,12 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Train">
+<meta name="apple-mobile-web-app-title" content="Stride">
 <meta name="theme-color" content="#0d0e13">
-<title>Interval Run</title>
+<title>Stride</title>
 <meta name="claude:search" content="A phone training app in the style of a modern fitness tracker: dark glass interface, orange accents, rounded cards. The Start tab greets you by name with your photo, shows a weekly progress ring, a grid of activities (run, walk, ride, hike, weight training, HIIT, swim, yoga, workout) and a featured workout. Each activity has a Record button for free logging plus editable workout templates. GPS activities show a live map, distance and pace or speed; interval templates give voice-coached work and rest phases; weight training has a set-by-set logger with kg, reps, rest timer and volume. Sessions end with a summary, splits, route map and a shareable Instagram card, and sit in a history with day, week and month stats and backup export. Also called a run tracker, workout logger, interval timer, lifting log.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Crect width=%22120%22 height=%22120%22 rx=%2228%22 fill=%22%2315161c%22/%3E%3Cg transform=%22translate(60 60) scale(.8) translate(-60 -60)%22%3E%3Cg fill=%22none%22 stroke=%22%23ee6a3b%22 stroke-width=%2211%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M60 14a46 46 0 0 1 39.8 69%22/%3E%3Cpath stroke=%22%23fff%22 d=%22M91.5 93.4a46 46 0 0 1-24.3 12%22/%3E%3Cpath d=%22M52.8 105.4A46 46 0 0 1 48.5 15.5%22/%3E%3C/g%3E%3Cpath fill=%22%23fff%22 d=%22M50 42.5v35a3 3 0 0 0 4.6 2.5l27-17.5a3 3 0 0 0 0-5L54.6 40A3 3 0 0 0 50 42.5z%22/%3E%3C/g%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ff8450%22/%3E%3Cstop offset=%221%22 stop-color=%22%23cf3f0e%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22120%22 height=%22120%22 rx=%2228%22 fill=%22url(%23g)%22/%3E%3Cg transform=%22translate(60 60) scale(0.86) skewX(-10) translate(-59.5 -60)%22 fill=%22none%22 stroke-width=%229.8%22 stroke-linecap=%22round%22%3E%3Cpath stroke=%22%23fff%22 d=%22M88 23H52a22 22 0 0 0 0 44h16a8 8 0 0 1 0 16H30%22/%3E%3Cpath stroke=%22%23fff%22 d=%22M84 37H52a8 8 0 0 0 0 16h16a22 22 0 0 1 0 44H34%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <!-- map styles load without holding up the first paint -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" media="print" onload="this.media='all'">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -128,23 +129,21 @@ input[type=number]{width:88px;text-align:center}
 #intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(70% 45% at 50% 46%,rgba(238,106,59,.22),transparent 75%),var(--bg);animation:introOut .35s 2.6s ease-in forwards}
 #intro.out{animation:introOut .35s cubic-bezier(.4,0,1,1) forwards}
 #intro .logo{width:132px;height:132px;overflow:visible}
-#intro .trk{fill:none;stroke:rgba(255,255,255,.07);stroke-width:9}
-#intro .arcs{fill:none;stroke:var(--accent);stroke-width:9;stroke-linecap:round;transform-origin:60px 60px;animation:introSpin 1s cubic-bezier(.16,1,.3,1) both}
-#intro .arcs path{stroke-dasharray:1 2;animation:introDraw .55s cubic-bezier(.3,0,.1,1) both}
-#intro .arcs .a2{stroke:#fff;animation-delay:.22s}#intro .arcs .a3{animation-delay:.34s}
-#intro .tri{fill:#fff;transform-origin:62px 60px;animation:introTri .5s .5s cubic-bezier(.16,1,.3,1) both}
-#intro .word{font-size:28px;font-weight:700;letter-spacing:-.03em;animation:introWord .5s .66s cubic-bezier(.16,1,.3,1) both}
+#intro .logo path{fill:none;stroke-width:9.8;stroke-linecap:round}
+#intro .trk{stroke:rgba(255,255,255,.06)}
+/* the two lanes race from bottom left to top right */
+#intro .l1,#intro .l2{stroke-dasharray:1 2;animation:introDraw .85s cubic-bezier(.45,0,.1,1) both}
+#intro .l1{stroke:#ff7440}#intro .l2{stroke:#fff;animation-delay:.14s}
+#intro .word{font-size:34px;font-weight:700;letter-spacing:-.03em;animation:introWord .5s .66s cubic-bezier(.16,1,.3,1) both}
 #intro.out .logo{transform:scale(1.18);transition:transform .35s cubic-bezier(.4,0,1,1)}
-@keyframes introSpin{from{transform:rotate(-110deg)}to{transform:none}}
-@keyframes introDraw{from{stroke-dashoffset:1;opacity:0}15%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
-@keyframes introTri{from{opacity:0;transform:translateX(-22px) scale(.7)}to{opacity:1;transform:none}}
+@keyframes introDraw{from{stroke-dashoffset:-1;opacity:0}15%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
 @keyframes introWord{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes introOut{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#intro{display:none}}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-run" viewBox="0 0 24 24"><circle cx="15.5" cy="4.4" r="1.9" fill="currentColor" stroke="none"/><path d="M13.6 8.6 10.6 14l3.6 2.6-1 4.6M10.6 14l-2 3.2-4.1.3M13.6 8.6 9.6 8 7 11M13.6 8.6l2.1 3h3.3"/></symbol><symbol id="i-walk" viewBox="0 0 24 24"><circle cx="12.6" cy="4" r="1.9" fill="currentColor" stroke="none"/><path d="m12.2 8-.6 6 3 3.2.9 4M11.6 14l-1.4 3.6L7.6 21M12.2 8l-3.6 2.4-.6 3.2M12.2 8l2.4 3 2.6 1"/></symbol><symbol id="i-ride" viewBox="0 0 24 24"><circle cx="5.4" cy="17" r="3.4"/><circle cx="18.6" cy="17" r="3.4"/><circle cx="15.6" cy="4.4" r="1.8" fill="currentColor" stroke="none"/><path d="m12 17 .6-4L9 10.4l4-3 2.6 3.2h3"/></symbol><symbol id="i-hike" viewBox="0 0 24 24"><path d="M2.5 19.5 9 8.5l3.8 6.4 2.4-3.6 6.3 8.2zM9 8.5v-5l4.2 1.6L9 6.7"/></symbol><symbol id="i-lift" viewBox="0 0 24 24"><path d="M7 6v12M17 6v12M3.6 9v6M20.4 9v6M7 12h10"/></symbol><symbol id="i-hiit" viewBox="0 0 24 24"><path d="M13.2 2.8 5 13.6h6l-.8 7.6L18.8 10h-6.2z"/></symbol><symbol id="i-swim" viewBox="0 0 24 24"><circle cx="17.6" cy="9" r="1.9" fill="currentColor" stroke="none"/><path d="m4.5 13 7-6 3.8 5.4M2.5 16.4c1.6 0 1.6 1.2 3.2 1.2s1.6-1.2 3.2-1.2 1.6 1.2 3.1 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.1-1.2M5.7 21c1.6 0 1.6-1 3.2-1s1.6 1 3.1 1 1.6-1 3.2-1 1.6 1 3.2 1"/></symbol><symbol id="i-yoga" viewBox="0 0 24 24"><circle cx="12" cy="4.2" r="1.9" fill="currentColor" stroke="none"/><path d="M12 8v5.6M12 8.6l-3.6 3.6L5 14M12 8.6l3.6 3.6L19 14M4.5 19.4c4 0 4.6-5.8 7.5-5.8s3.5 5.8 7.5 5.8zM9 19.4l4-2.6"/></symbol><symbol id="i-workout" viewBox="0 0 24 24"><path d="M8.7 9.6C6.4 3.4 17.6 3.4 15.3 9.6M8.7 9.6h6.6c2.4 1.3 3.7 3.4 3.7 5.7 0 2-.8 3.8-2.2 5.2H7.2A7.2 7.2 0 0 1 5 15.3c0-2.3 1.3-4.4 3.7-5.700z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></symbol><symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.500V6M12 18v3.500M2.5 12H6M18 12h3.5"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 9 5-9 5-9-5zM3.5 13l8.5 4.7 8.5-4.7"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.500l-11 11"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.500L19 7.5"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.6-4 3.7-6 7.5-6s6.9 2 7.5 6"/></symbol></svg>
 <!-- ============ INTRO ============ -->
-<div id="intro" aria-hidden="true"><svg class="logo" viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" class="trk"/><g class="arcs"><path class="a1" pathLength="1" d="M60 14a46 46 0 0 1 39.8 69"/><path class="a2" pathLength="1" d="M91.5 93.4a46 46 0 0 1-24.3 12"/><path class="a3" pathLength="1" d="M52.8 105.4A46 46 0 0 1 48.5 15.5"/></g><path class="tri" d="M50 42.5v35a3 3 0 0 0 4.6 2.5l27-17.5a3 3 0 0 0 0-5L54.6 40A3 3 0 0 0 50 42.5z"/></svg><div class="word">Interval Run</div></div>
+<div id="intro" aria-hidden="true"><svg class="logo" viewBox="0 0 120 120"><g transform="translate(60 60) skewX(-10) translate(-59.5 -60)"><path class="trk" d="M88 23H52a22 22 0 0 0 0 44h16a8 8 0 0 1 0 16H30M84 37H52a8 8 0 0 0 0 16h16a22 22 0 0 1 0 44H34"/><path class="l1" pathLength="1" d="M88 23H52a22 22 0 0 0 0 44h16a8 8 0 0 1 0 16H30"/><path class="l2" pathLength="1" d="M84 37H52a8 8 0 0 0 0 16h16a22 22 0 0 1 0 44H34"/></g></svg><div class="word">Stride</div></div>
 <section id="home" class="screen on">
   <div class="hello">
     <div class="avatar" id="homeAvatar">J</div>
@@ -999,7 +998,7 @@ window.addEventListener('pagehide',saveLive);
 const byDate=(a,b)=>new Date(b.date)-new Date(a.date);
 const DB={conn:null,
  open(){if(DB.conn)return Promise.resolve(DB.conn);
-  return new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('timeout')),4000);const q=indexedDB.open('interval-run',1);
+  return new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('timeout')),4000);const q=indexedDB.open('interval-run',1) /* internal name: changing it would hide saved runs */;
    q.onupgradeneeded=()=>q.result.createObjectStore('runs',{keyPath:'id'});
    q.onerror=()=>{clearTimeout(t);no(q.error)};
    q.onsuccess=()=>{clearTimeout(t);const c=q.result;DB.conn=c;c.onclose=()=>{DB.conn=null};c.onversionchange=()=>{c.close();DB.conn=null};ok(c)}})},
@@ -1323,15 +1322,15 @@ $('clearHist').onclick=()=>{if($('clearHist').dataset.arm){HIST=[];PENDING=[];sa
 
 // ---------- backup ----------
 $('expBtn').onclick=async()=>{await READY;const h=HIST;const payload={app:'interval-run',version:2,exported:new Date().toISOString(),settings:S,profile:P,templates:TPL,runs:h};
- const name='run-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});const file=new File([blob],name,{type:'application/json'});
- try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Run tracker backup'});$('bkNote').textContent=`Exported ${h.length} session${h.length===1?'':'s'}.`;return}}catch(e){if(e&&e.name==='AbortError')return}
+ const name='stride-backup-'+new Date().toISOString().slice(0,10)+'.json';const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});const file=new File([blob],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Stride backup'});$('bkNote').textContent=`Exported ${h.length} session${h.length===1?'':'s'}.`;return}}catch(e){if(e&&e.name==='AbortError')return}
  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();$('bkNote').textContent=`Exported ${h.length} session${h.length===1?'':'s'} to ${name}.`};
 $('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';try{const data=JSON.parse(await f.text());const runs=Array.isArray(data)?data:data.runs;if(!Array.isArray(runs))throw new Error('bad');
  await READY;const ids=new Set(HIST.map(r=>r.id)),fresh=[];for(const r of runs){if(r&&(typeof r.id==='number'||typeof r.id==='string')&&r.id&&r.date&&!ids.has(r.id)){if(!r.act)r.act='run';fresh.push(r);ids.add(r.id)}}const added=fresh.length;
  try{if(added)await DB.put(fresh)}catch(e){$('bkNote').textContent='The backup could not be saved on this device. Nothing was changed.';return}HIST=HIST.concat(fresh).sort(byDate);changed();
  let tAdded=0;if(data.templates){for(const a in data.templates){TPL[a]=TPL[a]||[];const have=new Set(TPL[a].map(t=>t.id));for(const t of data.templates[a]){if(t&&t.id&&!have.has(t.id)){TPL[a].push(t);tAdded++}}}saveTplList()}
  if(data.profile&&!P.name&&!P.photo){P=Object.assign(P,data.profile);LS.set('ir.profile',P)}
- renderHistory();renderHome();renderProfile();$('bkNote').textContent=`Imported ${added} new session${added===1?'':'s'} (${runs.length-added} already here)${tAdded?', '+tAdded+' templates':''}. Total: ${HIST.length}.`}catch(err){$('bkNote').textContent='That file isn\'t a run-tracker backup.'}};
+ renderHistory();renderHome();renderProfile();$('bkNote').textContent=`Imported ${added} new session${added===1?'':'s'} (${runs.length-added} already here)${tAdded?', '+tAdded+' templates':''}. Total: ${HIST.length}.`}catch(err){$('bkNote').textContent='That file isn\'t a Stride backup.'}};
 
 // ---------- navigation ----------
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));const live=(W&&!W.done)||(LW&&!LW.done);const tabbed=['home','map','history'].includes(id)&&!live;$('tabs').classList.toggle('hide',!tabbed);document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===id);if(b.dataset.t===id)$('tabs').style.setProperty('--i',['home','map','history'].indexOf(id))});window.scrollTo(0,0);
